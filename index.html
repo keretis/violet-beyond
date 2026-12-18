@@ -42651,7 +42651,7 @@ function lampX() { return LAMP.X; /* v16 第五版：保持原位，不再挪进
   return clamp(LAMP.X, p - hw + m + 0.26, p + hw - m - 0.26);
 }
 function lampHTML(cam) {
-  const X = lampX(), Z = LAMP.Z, s = cam.s(Z), N = V.theme === 'N', sv = new SV('lp' + V.theme);
+  const X = lampX(), Z = LAMP.Z, s = cam.s(Z), N = V.theme === 'N', sv = new SV('lp' + V.theme + (ROOM.lampOn ? '' : '-off'));
   const dy = Math.abs(X - LAMP.X) > 0.01 ? -0.29 : 0; /* 挪进手机那一页时放低一点：在页名底下、壁灯上头 */
   const P = (dx, Y) => cam.P(X + dx, Y + dy, Z), PW = q => P(q[0], q[1]);
   const crv = (p, u) => { const n = p.length, i = clamp(Math.floor(u), 0, n - 2), t = u - i, g = k => p[clamp(k, 0, n - 1)], a = g(i - 1), b = g(i), c = g(i + 1), e = g(i + 2), t2 = t * t, t3 = t2 * t;
@@ -42813,7 +42813,7 @@ function artTea0(sv, cam) {
   sv.add(T.back + T.front + T.top + tableItems(sv, T.L, T.s));
 }
 
-const ROOM = { D: 7.5, WL: -5.8, XR: 5.8, CH: 5.05, WT: 4.8,  RZ: -2.9, PG: [-4.2, 0, 4.2], R3: 'piano', curt: 'side', cstep: 0, /* v484-p 窗纱图标点到第几下（0 露两边 → 1 全拉上 → 2 露两边 → 3 关掉 → 0） */ tray: true, /* v484-p 第二页的小早餐托盘（Visual 卡开关，默认开） */ CZ: 0.44, CT: 4.722,  BUILD: 'r683', uname: '', T: 0 };
+const ROOM = { D: 7.5, WL: -5.8, XR: 5.8, CH: 5.05, WT: 4.8,  RZ: -2.9, PG: [-4.2, 0, 4.2], R3: 'piano', curt: 'side', cstep: 0, /* v484-p 窗纱图标点到第几下（0 露两边 → 1 全拉上 → 2 露两边 → 3 关掉 → 0） */ tray: true, /* v484-p 第二页的小早餐托盘（Visual 卡开关，默认开） */ lampOn: true, /* v485 屋里的灯：开关（默认亮） */ CZ: 0.44, CT: 4.722,  BUILD: 'r683', uname: '', T: 0 };
 const ROOM_APPS = []; 
 const RMX = (() => {
   const D = ROOM.D, WL = ROOM.WL, XR = ROOM.XR, CH = ROOM.CH, WT = ROOM.WT, DEG = Math.PI / 180, LITE = !!(OPT.seat && !OPT.seat.wide); 
@@ -43750,6 +43750,8 @@ const RMX = (() => {
   function curtSet(m) { const i = CURT_SEQ.indexOf(m), k = i < 0 ? 0 : i; ROOM.cstep = k; ROOM.curt = CURT_SEQ[k] === 'side2' ? 'side' : CURT_SEQ[k]; RT.classList.toggle('cfull', ROOM.curt === 'full'); RT.classList.toggle('coff', ROOM.curt === 'off'); const b = ROOT.querySelector('.tg[data-id="curtain"] .ti'); if (b) b.setAttribute('aria-pressed', String(ROOM.curt === 'full')); }
   /* v484-p 窗纱图标点一下：拉上 / 拉开，告诉宿主记下来（预览里那颗左下角圆钮撤了，换成桌面图标） */
   function curtToggle() { curtSet(CURT_SEQ[(ROOM.cstep + 1) % CURT_SEQ.length]); if (typeof GDAPI.onCurt === 'function') { try { GDAPI.onCurt(CURT_SEQ[ROOM.cstep]); } catch (e) { } } }
+  function lampSet(on) { ROOM.lampOn = !!on; RT.classList.toggle('lampoff', !ROOM.lampOn); const b = ROOT.querySelector('.tg[data-id="lamp"]'); if (b) b.setAttribute('aria-pressed', String(ROOM.lampOn)); }
+  function lampToggle() { lampSet(!ROOM.lampOn); const c = CARDS.find(q => q.id === 'lamp'); if (c && c.el) buildCard(c); if (typeof GDAPI.onLamp === 'function') { try { GDAPI.onLamp(ROOM.lampOn); } catch (e) { } } }
   
   const outTone = (sv, O) => sv.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, m => { const h = m.length === 4 ? '#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : m; return toHex(hexRGB(h.toLowerCase()).map((v, i) => clamp(v * O[i], 0, 255))); });
   function bal(sv, cam) { let b = balustradeSVG(sv, cam, -7.6, 7.6, ZB); const T = TON(); if (T && T.out) { sv.defs = sv.defs.map(d => outTone(d, T.out)); b = outTone(b, T.out); } sv.add(mirrorWrap(sv, b, cam.floorY(ZB), 1.0 * cam.s(ZB), C.refA * .85, 1.2)); sv.add(b); }
@@ -43972,6 +43974,8 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
 .rcw{position:absolute;left:0;top:0;width:0;height:0;transition:transform 1.9s cubic-bezier(.55,.06,.22,1)}.gd-r:not(.cfull) .rcw{transform:scaleX(var(--k))}.gd-r.nocurt #c-rcur{display:none}
 #c-rcur{transition:opacity 1.3s ease,visibility 0s}.gd-r.coff #c-rcur{opacity:0;visibility:hidden;transition:opacity 1.3s ease,visibility 0s 1.3s}
 .tg[data-id="curtain"] .md svg .c,.gd-r.cfull .tg[data-id="curtain"] .md svg .o{display:none}.gd-r.cfull .tg[data-id="curtain"] .md svg .c{display:inline}.tg[data-id="curtain"] .md svg .x,.gd-r.coff .tg[data-id="curtain"] .md svg .o{display:none}.gd-r.coff .tg[data-id="curtain"] .md svg .x{display:inline}
+.gd-r.lampoff .lgl{animation:none;opacity:.12}
+.gd-r.lampoff .lsw{animation:none}
 /* 11-08：屋里有天花板和灯——回廊夜里顶上那道压暗（压天空用的，最顶上 82%）收到三成多，不然灯带、吊灯被盖成灰的；明亮时顶上那道泛白也收一点，灯带才看得出。
    雾、树海、幻梦的夜各有一套罩，色调照旧，只收顶上那道 */
 .gd-r.room.day:not(.frt):not(.rve) #grade{background:linear-gradient(180deg,rgba(239,231,250,.5) 0%,rgba(239,231,250,.2) 8%,rgba(239,231,250,0) 16%),linear-gradient(0deg,rgba(228,216,243,.55) 0%,rgba(228,216,243,0) 14%),radial-gradient(130% 90% at 50% 46%,rgba(114,79,155,0) 58%,rgba(114,79,155,.16) 100%)}
@@ -44007,6 +44011,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
   
   const SCORE_ICON = '<g transform="rotate(12 12 12) translate(6.9 2) scale(.66)" stroke-width="2.3"><path d="M7.6 22.2c-2.9-.4-4.6-2.5-4.3-5 .3-2.7 2.6-4.3 5-3.9 2.5.4 3.9 2.6 3.3 5-.6 2.6-3 4-5.2 3.1-1.8-.8-2.5-2.6-1.8-4.1.5-1.1 1.7-1.7 2.8-1.3M8.3 6.1 11.2 27c.5 3.6-1.7 5.2-3.9 4.8-1.7-.3-2.5-1.8-1.9-3 .5-1 1.9-1.3 2.7-.5.9.9.3 2.4-1 2.5M8.3 6.1C7.9 3.4 8.6.6 10.8-1.5c1.5-1.4 2.5-.5 2.6 1.3.2 3.6-2.2 6.2-5 9.1-3.3 3.3-6.5 6-6.6 10.7"/></g>';
   
+  const LAMP_ICON = '<path d="M9.2 3.4h5.6l2.6 7.6H6.6z"/><path d="M9.6 11h4.8v7.4H9.6z" opacity=".55"/><path d="M6.4 20.6h11.2"/><path d="M8.4 2.6h7.2" opacity=".7"/>';
   const NOTES_ICON = '<path d="M6 3.6h8.8L18 6.8v13.6H6z"/><path d="M14.8 3.6v3.2H18"/><path d="M8.9 11.2h6.2M8.9 14.6h6.2" opacity=".6"/>';
   
   
@@ -44055,9 +44060,9 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     if (CURT_SEQ.includes(OPT.curtMode)) ROOM.cstep = CURT_SEQ.indexOf(OPT.curtMode); if (OPT.tray != null) ROOM.tray = !!OPT.tray;
     if (OPT.uname != null) ROOM.uname = String(OPT.uname);
     RT.classList.add('room');
-    for (let i = APPS.length - 1; i >= 0; i--) if (!ROOM_APPS.includes(APPS[i].id)) APPS.splice(i, 1); APPS.push({ id: 'curtain', en: 'Veil', zh: '窗纱', s: CURT_ICON }, { id: 'mist', en: 'Mist', zh: '起雾器', s: MIST_ICON }, { id: 'tocloister', en: 'Cloister', zh: '去回廊', s: TOC_ICON }, { id: 'swap3', en: 'Desk', zh: '书桌', s: SWAP_ICON }, { id: 'score', en: 'Serenade', zh: '夜曲', s: SCORE_ICON }, { id: 'notes', en: 'Notes', zh: '便笺', s: NOTES_ICON }); PAGES_DEF = PAGES_R; CAP = SLOT_R.map(p => p.length); if (OPT.seat) { APPS.length = 0; PAGES_DEF = [[], [], []]; CAP = [0, 0, 0]; } /* v484-p 图标排列另记一份（gd16-rpages / 宿主 rpages），和回廊各记各的 */
+    for (let i = APPS.length - 1; i >= 0; i--) if (!ROOM_APPS.includes(APPS[i].id)) APPS.splice(i, 1); APPS.push({ id: 'curtain', en: 'Veil', zh: '窗纱', s: CURT_ICON }, { id: 'mist', en: 'Mist', zh: '起雾器', s: MIST_ICON }, { id: 'tocloister', en: 'Cloister', zh: '去回廊', s: TOC_ICON }, { id: 'swap3', en: 'Desk', zh: '书桌', s: SWAP_ICON }, { id: 'score', en: 'Serenade', zh: '夜曲', s: SCORE_ICON }, { id: 'notes', en: 'Notes', zh: '便笺', s: NOTES_ICON }, { id: 'lamp', en: 'Lamp', zh: '灯', s: LAMP_ICON }); PAGES_DEF = PAGES_R; CAP = SLOT_R.map(p => p.length); if (OPT.seat) { APPS.length = 0; PAGES_DEF = [[], [], []]; CAP = [0, 0, 0]; } /* v484-p 图标排列另记一份（gd16-rpages / 宿主 rpages），和回廊各记各的 */
     const st = document.createElement('style'); st.textContent = CSS; ROOT.appendChild(st);
-    curtSet(CURT_SEQ[ROOM.cstep]); Promise.resolve().then(() => { curtSet(CURT_SEQ[ROOM.cstep]); if (OPT.fog) fogSet(true, 90); }); /* 图标是 boot 里随后才建的，建完再对一次 aria-pressed */
+    curtSet(CURT_SEQ[ROOM.cstep]); lampSet(ROOM.lampOn); Promise.resolve().then(() => { curtSet(CURT_SEQ[ROOM.cstep]); lampSet(ROOM.lampOn); if (OPT.fog) fogSet(true, 90); const lc = CARDS.find(q => q.id === 'lamp'); if (lc && lc.el) buildCard(lc); }); /* 图标是 boot 里随后才建的，建完再对一次 aria-pressed */
   }
   
   function layout() {
@@ -44197,7 +44202,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     x.restore();
   }
   function rainTick(dt) { const g = RG; if (!g.on || !g.x) return; try { rainDraw(dt); } catch (e) { g.bad = 1; g.on = false; try { rainClear(); } catch (e2) { } } }
-  return { init, layout, cards, render, floorFx, curtSet, curtToggle, slots, title, night, fogSet, fogToggle, fogFx, fogKill, vaseBouquet, flameAt, rainSet, rainTick, rainClear };
+  return { init, layout, cards, render, floorFx, curtSet, curtToggle, slots, title, night, fogSet, fogToggle, fogFx, lampSet, lampToggle, fogKill, vaseBouquet, flameAt, rainSet, rainTick, rainClear };
 })();
 
 function cardDefs() { return V.room ? RMX.cards(cardDefs0()) : cardDefs0(); }
@@ -44976,12 +44981,12 @@ function pagesSave() {
   if (GDAPI && typeof GDAPI.onOrder === 'function') { try { GDAPI.onOrder(IC.pages.map(p => p.slice())); } catch (e) { } }
 }
 function openApp(id) {
-  if (id === 'curtain' && V.room) { RMX.curtToggle(); return; } if (id === 'mist' && V.room) { RMX.fogToggle(); return; } /* v450-p 窗纱图标：拉上 / 拉开 */
+  if (id === 'curtain' && V.room) { RMX.curtToggle(); return; } if (id === 'mist' && V.room) { RMX.fogToggle(); return; } if (id === 'lamp' && V.room) { RMX.lampToggle(); return; } /* v450-p 窗纱图标：拉上 / 拉开 */
   const a = APPS.find(x => x.id === id); if (!a) return;
   if (GDAPI && typeof GDAPI.onOpen === 'function') { try { GDAPI.onOpen(id, a); return; } catch (e) { } }
   toast('打开「' + a.zh + '」');
 }
-const TGK = { gcurt: 'sw', gglass: 'sw', curtain: 'sw', mist: 'sw', swap3: 'sw', toroom: 'go', tocloister: 'go' }, TGK_MK = { toroom: '<svg class="ga" viewBox="0 0 10 19" aria-hidden="true"><path d="M.9 18.6V5.4a4.1 4.1 0 0 1 8.2 0v13.2"/><path class="dt" d="M.9 5.4h8.2M3.1 5.4a1.9 1.9 0 0 1 3.8 0M5 5.4v13.2"/><circle class="kn" cx="4.2" cy="12.3" r=".45"/><circle class="kn" cx="5.8" cy="12.3" r=".45"/></svg>', tocloister: '<svg class="ga" viewBox="0 0 10 19" aria-hidden="true"><path d="M.9 18.6V5.4a4.1 4.1 0 0 1 8.2 0v13.2"/><path class="dt" d="M3.2 15.9V8.6a1.8 1.8 0 0 1 3.6 0v7.3M.9 18.6l2.3-2.7M9.1 18.6l-2.3-2.7"/></svg>' }; 
+const TGK = { gcurt: 'sw', gglass: 'sw', curtain: 'sw', mist: 'sw', lamp: 'sw', swap3: 'sw', toroom: 'go', tocloister: 'go' }, TGK_MK = { toroom: '<svg class="ga" viewBox="0 0 10 19" aria-hidden="true"><path d="M.9 18.6V5.4a4.1 4.1 0 0 1 8.2 0v13.2"/><path class="dt" d="M.9 5.4h8.2M3.1 5.4a1.9 1.9 0 0 1 3.8 0M5 5.4v13.2"/><circle class="kn" cx="4.2" cy="12.3" r=".45"/><circle class="kn" cx="5.8" cy="12.3" r=".45"/></svg>', tocloister: '<svg class="ga" viewBox="0 0 10 19" aria-hidden="true"><path d="M.9 18.6V5.4a4.1 4.1 0 0 1 8.2 0v13.2"/><path class="dt" d="M3.2 15.9V8.6a1.8 1.8 0 0 1 3.6 0v7.3M.9 18.6l2.3-2.7M9.1 18.6l-2.3-2.7"/></svg>' }; 
 function appsInit() {
   IC.el = $('#apps'); IC.pages = pagesLoad();
   APPS.forEach(a => { const d = document.createElement('div'), ty = TGK[a.id]; d.className = ty ? 'tg ' + ty : 'tg'; d.dataset.id = a.id; d.innerHTML = `<button type="button" class="ti" aria-label="${a.en} ${a.zh}"><span class="md">${ty === 'go' ? TGK_MK[a.id] : `<svg viewBox="0 0 24 24" aria-hidden="true">${a.s}</svg>`}<i class="spk" aria-hidden="true"></i></span><span class="tx"><span class="en">${a.en}</span><span class="zh">${a.zh}</span></span></button>`; IC.el.appendChild(d); IC.tag[a.id] = d; }); /* v16 第三版：回到圆章款式（缩小一号），底下垫一层圆形透明云 */
@@ -45209,7 +45214,7 @@ GDAPI = {
       if (V.room && o.r3 && o.r3 !== ROOM.R3) { ROOM.R3 = o.r3; rb = true; }
       if (V.room && o.curtMode) RMX.curtSet(o.curtMode);
       if (V.room && o.tray != null && !!o.tray !== ROOM.tray) { ROOM.tray = !!o.tray; rb = true; }
-      if (V.room && o.fog != null) RMX.fogSet(!!o.fog, o.fogT, o.fogFF);
+      if (V.room && o.fog != null) RMX.fogSet(!!o.fog, o.fogT, o.fogFF); if (V.room && o.lamp != null && !!o.lamp !== ROOM.lampOn) { RMX.lampSet(!!o.lamp); rb = true; }
       if (V.room && o.uname != null && String(o.uname) !== ROOM.uname) { ROOM.uname = String(o.uname); clockText(); } /* v450-p 改了昵称，时间行第三行跟着换 */
       if (o.glass != null && !!o.glass !== V.glass) { V.glass = !!o.glass; rb = true; }
       if (o.fx) V.fx = o.fx;
@@ -45223,7 +45228,7 @@ GDAPI = {
       requestAnimationFrame(() => requestAnimationFrame(res));
     });
   },
-  get() { return { loaded: LOAD.done, port: !!V.port, theme: V.theme, wx: V.wx, wxUser: V.wxUser, autoWx: V.autoWx, weather: Object.assign({}, V.weather), mode: V.mode, fx: fxTier(), fxSet: V.fx, page: pageIdx, pages: IC.pages.map(p => p.slice()), f: F(V.f), d: F2(V.d), baked: BAKE.n, bakedPx: BAKE.px, glass: V.glass, curtain: V.curt, settled: !!this.settled, held: CARDS.filter(c => c.el.classList.contains('hold')).length, veil: VEIL.on, building: BUILD.busy, cache: { ok: BC.ok, key: BC.key, hits: BC.hits, miss: BC.miss, wrote: BC.wrote, pending: BC.puts.length } }; }
+  get() { return { loaded: LOAD.done, port: !!V.port, theme: V.theme, wx: V.wx, wxUser: V.wxUser, autoWx: V.autoWx, weather: Object.assign({}, V.weather), mode: V.mode, fx: fxTier(), fxSet: V.fx, page: pageIdx, pages: IC.pages.map(p => p.slice()), f: F(V.f), d: F2(V.d), baked: BAKE.n, bakedPx: BAKE.px, glass: V.glass, curtain: V.curt, lamp: V.room ? !!ROOM.lampOn : null, settled: !!this.settled, held: CARDS.filter(c => c.el.classList.contains('hold')).length, veil: VEIL.on, building: BUILD.busy, cache: { ok: BC.ok, key: BC.key, hits: BC.hits, miss: BC.miss, wrote: BC.wrote, pending: BC.puts.length } }; }
 };
 
 
