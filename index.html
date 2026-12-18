@@ -44084,6 +44084,97 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     sv.add(`<rect x="-140" y="${F(yw)}" width="${F(W + 280)}" height="${F(H - yw + 90)}" fill="${sv.lin(0, yw, 0, H, [[0, q.d, 0], [.55, q.d, q.v * .45], [1, q.d, q.v]])}"/>`);
     sv.add(`<rect x="-140" y="-90" width="${F(W + 280)}" height="${F(H + 180)}" fill="${sv.rad(V.cx, V.yh, Math.hypot(W, H) * .62, [[0, q.d, 0], [.62, q.d, 0], [1, q.d, q.v * .7]])}"/>`);
   }
+  /* ── 猫：蹲在茶几右前方的空地上。会眨眼、会甩尾巴（Canvas 逐帧画，不用 CSS 动画） ── */
+  const RCX = 4.3, RCZ = 2.9; /* 猫蹲的位置（世界 x / z） */
+  const RCAT = { cv: null, x: null, on: 0, bad: 0, t0: 0, k: 1, ox: 0, oy: 0, w: 0, h: 0, ax: 0, ay: 0, px: 120 };
+  function rcatHTML(cam) {
+    const a = cam.P(RCX - .6, 0, RCZ)[0], b = cam.P(RCX + .6, 0, RCZ)[0];
+    const x0 = Math.min(a, b) - 26, x1 = Math.max(a, b) + 26;
+    const yTop = cam.P(RCX, 0.78, RCZ)[1] - 22, yBot = cam.floorY(D - RCZ) + 26;
+    const w = x1 - x0, h = yBot - yTop;
+    RCAT.ox = x0; RCAT.oy = yTop; RCAT.w = w; RCAT.h = h;
+    return `<canvas class="rcat" style="position:absolute;left:${F(x0)}px;top:${F(yTop)}px;width:${F(w)}px;height:${F(h)}px;pointer-events:none"></canvas>`;
+  }
+  function rcatPost(c, cam) {
+    const cv = c.el.querySelector('canvas.rcat'); if (!cv) return;
+    RCAT.cv = cv;
+    const k = Math.min(1.5, V.dpr || 1);
+    cv.width = Math.max(1, Math.round(RCAT.w * k)); cv.height = Math.max(1, Math.round(RCAT.h * k));
+    RCAT.x = cv.getContext('2d');
+    RCAT.k = k;
+    /* 脚底在 canvas 里的位置 + 每米像素：都按当前 cam 现算，换页/缩放跟着走 */
+    const fp = cam.P(RCX, 0, RCZ), s = cam.s(RCZ);
+    RCAT.px = s; RCAT.ax = fp[0] - RCAT.ox; RCAT.ay = fp[1] - RCAT.oy;
+    if (!RCAT.t0) RCAT.t0 = performance.now();
+    if (!RCAT.on) { RCAT.on = 1; requestAnimationFrame(rcatLoop); }
+  }
+  function rcatLoop(now) {
+    if (!RCAT.on) return;
+    try {
+      const g = RCAT, x = g.x;
+      if (!x || !g.cv || !g.cv.isConnected) { g.on = 0; return; }
+      if (document.hidden) { requestAnimationFrame(rcatLoop); return; }
+      const k = g.k || 1;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, g.cv.width, g.cv.height);
+      x.setTransform(k, 0, 0, k, 0, 0);
+      x.translate(-g.ox, -g.oy);
+      rcatDraw(x, (now - g.t0) / 1000);
+    } catch (e) { RCAT.bad = 1; RCAT.on = 0; }
+    if (RCAT.on) requestAnimationFrame(rcatLoop);
+  }
+  /* 猫本体：坐标单位是米，u 横向、v 向上（0＝脚底） */
+  function rcatDraw(x, T) {
+    const s = RCAT.px, PX = RCAT.ax, PY = RCAT.ay;
+    const u = d => PX + d * s, v = d => PY - d * s;
+    const blink = (T % 4.7) < 0.14;                        /* 每 4.7 秒眨一下 */
+    const sw = Math.sin(T * 1.7) * .5 + Math.sin(T * .63) * .2; /* 尾巴摆动 */
+    const br = Math.sin(T * 1.35) * .012;                   /* 呼吸起伏 */
+    const NT = V.theme === 'N'; /* 夜里毛色压暗，白天用紫调的墨色 */
+    const FUR = NT ? '#3a2549' : '#7e5aa6', FUR2 = NT ? '#6b5085' : '#c3a7dc', EYE = NT ? '#cfe9a8' : '#f5d67e';
+    const DARK = NT ? '#1d1228' : '#3a2452';
+    /* 落地影子 */
+    x.save(); x.globalAlpha = .26; x.fillStyle = C.sh || '#5b3885';
+    x.beginPath(); x.ellipse(u(0), v(0), s * .3, s * .07, 0, 0, 6.2832); x.fill(); x.restore();
+    /* 尾巴（先画，压在身体后面） */
+    x.save(); x.lineCap = 'round'; x.strokeStyle = FUR; x.lineWidth = s * .075;
+    x.beginPath(); x.moveTo(u(.16), v(.13));
+    x.bezierCurveTo(u(.3), v(.16), u(.42 + sw * .1), v(.26), u(.34 + sw * .2), v(.5 + sw * .05));
+    x.stroke(); x.restore();
+    /* 身体 */
+    x.fillStyle = FUR; x.beginPath();
+    x.moveTo(u(-.2), v(0));
+    x.bezierCurveTo(u(-.23), v(.16), u(-.21), v(.3 + br), u(-.1), v(.36 + br));
+    x.bezierCurveTo(u(-.02), v(.4 + br), u(.09), v(.4 + br), u(.17), v(.34 + br));
+    x.bezierCurveTo(u(.24), v(.28 + br), u(.25), v(.12), u(.21), v(0));
+    x.closePath(); x.fill();
+    /* 胸口浅色 */
+    x.fillStyle = FUR2; x.beginPath(); x.ellipse(u(-.02), v(.17), s * .085, s * .13, 0, 0, 6.2832); x.fill();
+    /* 前腿 */
+    x.fillStyle = FUR; x.beginPath(); x.roundRect(u(-.07), v(.16), s * .06, s * .16, s * .03); x.fill();
+    x.beginPath(); x.roundRect(u(.01), v(.16), s * .06, s * .16, s * .03); x.fill();
+    /* 头 */
+    const hy = .45 + br;
+    x.fillStyle = FUR; x.beginPath(); x.arc(u(-.02), v(hy), s * .155, 0, 6.2832); x.fill();
+    /* 耳朵 */
+    x.beginPath(); x.moveTo(u(-.13), v(hy + .12)); x.lineTo(u(-.11), v(hy + .27)); x.lineTo(u(.01), v(hy + .18)); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(u(.05), v(hy + .2)); x.lineTo(u(.14), v(hy + .28)); x.lineTo(u(.15), v(hy + .12)); x.closePath(); x.fill();
+    /* 眼睛：睁着画竖瞳，眨的时候变成一道横线 */
+    if (!blink) {
+      x.fillStyle = EYE;
+      x.beginPath(); x.ellipse(u(-.08), v(hy + .005), s * .036, s * .044, 0, 0, 6.2832); x.fill();
+      x.beginPath(); x.ellipse(u(.03), v(hy + .005), s * .036, s * .044, 0, 0, 6.2832); x.fill();
+      x.fillStyle = DARK;
+      x.beginPath(); x.ellipse(u(-.08), v(hy + .005), s * .014, s * .036, 0, 0, 6.2832); x.fill();
+      x.beginPath(); x.ellipse(u(.03), v(hy + .005), s * .014, s * .036, 0, 0, 6.2832); x.fill();
+    } else {
+      x.strokeStyle = DARK; x.lineWidth = Math.max(1, s * .018); x.lineCap = 'round';
+      x.beginPath(); x.moveTo(u(-.11), v(hy + .005)); x.lineTo(u(-.05), v(hy + .005)); x.stroke();
+      x.beginPath(); x.moveTo(u(.0), v(hy + .005)); x.lineTo(u(.06), v(hy + .005)); x.stroke();
+    }
+    /* 鼻子 */
+    x.fillStyle = NT ? '#a86f8e' : '#d98aa8'; x.beginPath(); x.ellipse(u(-.02), v(hy - .05), s * .016, s * .012, 0, 0, 6.2832); x.fill();
+  }
+
   function cards(base) {
     const by = id => base.find(c => c.id === id), Zr = zb => D - zb, P = ROOM.PG;
     const pc = (id, pt, home, xr, z0, z1, when) => ({ id, Zr: Zr((z0 + z1) / 2), home, Xr: xr, Zn: Zr(z1), when, build: (sv, cam) => part(sv, cam, pt) });
@@ -44106,6 +44197,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
       pc('rpiano', 'piano', P[2], [2.4, 5.4], 1.25, 3.55, () => ROOM.R3 === 'piano'),
       pc('rdesk', 'desk', P[2], [2.9, 5.5], 1.0, 2.7, () => ROOM.R3 === 'desk'),
       pc('rchand', 'chand', P[1], [-2.2, 2.2], 1.6, 3.0),
+      { id: 'rcat', Zr: Zr(RCZ), home: P[1], Xr: [RCX - .8, RCX + .8], Zn: Zr(RCZ + .35), html: rcatHTML, post: rcatPost }, /* v685-p 一只猫，蹲在茶几右前方 */
       { id: 'rgrade', Zr: 1e6, home: 0, screen: true, build: sv => gradeSVG(sv) }].filter(keep); /* 第六稿：屋里的光影一层，按外面的世界和明暗换 */
   }
   
