@@ -42689,8 +42689,9 @@ function lampHTML(cam) {
     const pts = [[0, 0], ...half.map(sg => sg[sg.length - 1])];
     for (let i = half.length - 1; i >= 0; i--) { const sg = half[i], start = pts[i]; d += sg[0] === 'C' ? `C${X2(M(sg[2]))} ${X2(M(sg[1]))} ${X2(M(start))}` : `Q${X2(M(sg[1]))} ${X2(M(start))}`; }
     return d + 'Z'; };
-  const bodyF = N ? sv.radB(0.32, 0.3, 0.85, [[0, '#ffffff'], [0.55, '#ece1f9'], [1, '#d6c3ed']]) : sv.radB(0.32, 0.3, 0.85, [[0, '#ffffff'], [0.55, C.po1], [1, C.po2]]); /* v12：夜里是发白微光的乳白玻璃，不再透暖光 */
-  const mouthF = N ? sv.radB(0.5, 0.4, 0.6, [[0, '#ffffff'], [0.55, '#eee4fb'], [1, '#decef1']]) : sv.radB(0.5, 0.3, 0.7, [[0, C.po2], [1, mixC(C.po2, C.sh, 0.25)]]);
+  const LO = ROOM.lampOn; /* 关灯：铃兰整体压暗，只留一层灰玻璃的反光 */
+  const bodyF = LO ? (N ? sv.radB(0.32, 0.3, 0.85, [[0, '#ffffff'], [0.55, '#ece1f9'], [1, '#d6c3ed']]) : sv.radB(0.32, 0.3, 0.85, [[0, '#ffffff'], [0.55, C.po1], [1, C.po2]])) : sv.radB(0.32, 0.3, 0.85, [[0, '#d9d4e3'], [0.55, '#8f89a3'], [1, '#5d5876']]); /* v12：夜里是发白微光的乳白玻璃，不再透暖光 */
+  const mouthF = LO ? (N ? sv.radB(0.5, 0.4, 0.6, [[0, '#ffffff'], [0.55, '#eee4fb'], [1, '#decef1']]) : sv.radB(0.5, 0.3, 0.7, [[0, C.po2], [1, mixC(C.po2, C.sh, 0.25)]])) : sv.radB(0.5, 0.3, 0.7, [[0, '#6a6482'], [1, '#3c3752']]);
   const bell = (u, side, db, bud) => {
     const S = crv(ST, u), B = [S[0] + side * 0.052, S[1] - 0.028], cp = [S[0] + side * 0.05, S[1] + 0.008], sp = PW(S), bp = PW(B), cc = PW(cp);
     let q = `<path d="M${F(sp[0])} ${F(sp[1])}Q${F(cc[0])} ${F(cc[1])} ${F(bp[0])} ${F(bp[1])}" fill="none" stroke="${C.ag1}" stroke-width="${F2(Math.max(0.45, 0.0032 * s))}" stroke-linecap="round"/>`;
@@ -42715,7 +42716,7 @@ function lampHTML(cam) {
   { const e = PW(ST[ST.length - 1]), e2 = P(-0.046, 2.585); o += `<path d="M${F(e[0])} ${F(e[1])}Q${F(e[0] + 0.006 * s)} ${F(e[1] + 0.012 * s)} ${F(e2[0])} ${F(e2[1])}" fill="none" stroke="${C.ag1}" stroke-width="${F2(Math.max(0.45, 0.0032 * s))}" stroke-linecap="round"/>`; }
   sv.add(o);
   const x0 = P(-0.85, 0)[0], x1 = P(0.85, 0)[0], y0 = -90, y1 = P(0, 2.1)[1] + 10, tp = P(0, yS);
-  return sv.svg(x0, y0, x1 - x0, y1 - y0, 'lsw').replace('style="', `style="transform-origin:${F(tp[0] - x0)}px 0px;`);
+  return sv.svg(x0, y0, x1 - x0, y1 - y0, 'lsw ' + (LO ? 'lpon' : 'lpoff')).replace('style="', `style="transform-origin:${F(tp[0] - x0)}px 0px;`);
 }
 
 const DREAM = { X: 2.68, Z: 4.0, top: 3.72 }; /* v15：放低 0.25 m；v16：挪到紫藤右边，第四版再往左、贴近那丛紫藤（X 2.43 → 2.68） */
@@ -43976,6 +43977,8 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
 .tg[data-id="curtain"] .md svg .c,.gd-r.cfull .tg[data-id="curtain"] .md svg .o{display:none}.gd-r.cfull .tg[data-id="curtain"] .md svg .c{display:inline}.tg[data-id="curtain"] .md svg .x,.gd-r.coff .tg[data-id="curtain"] .md svg .o{display:none}.gd-r.coff .tg[data-id="curtain"] .md svg .x{display:inline}
 .gd-r.lampoff .lgl{animation:none;opacity:.12}
 .gd-r.lampoff .lsw{animation:none}
+.gd-r.lampoff .lpoff .pgl{opacity:.25}
+.gd-r.lampoff .lpoff path[stroke="#ffffff"]{stroke-opacity:.45}
 /* 11-08：屋里有天花板和灯——回廊夜里顶上那道压暗（压天空用的，最顶上 82%）收到三成多，不然灯带、吊灯被盖成灰的；明亮时顶上那道泛白也收一点，灯带才看得出。
    雾、树海、幻梦的夜各有一套罩，色调照旧，只收顶上那道 */
 .gd-r.room.day:not(.frt):not(.rve) #grade{background:linear-gradient(180deg,rgba(239,231,250,.5) 0%,rgba(239,231,250,.2) 8%,rgba(239,231,250,0) 16%),linear-gradient(0deg,rgba(228,216,243,.55) 0%,rgba(228,216,243,0) 14%),radial-gradient(130% 90% at 50% 46%,rgba(114,79,155,0) 58%,rgba(114,79,155,.16) 100%)}
