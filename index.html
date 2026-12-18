@@ -43377,6 +43377,121 @@ const RMX = (() => {
       XF = null; XFn = n => n;
     }
 
+    PART = 'gaming';
+    if (ROOM.R3 === 'gaming' && cX === ROOM.PG[2]) {
+      XF = p => [DKX + (p[0] - DKX) * DKS, p[1] * DKS, DKZ + (p[2] - DKZ) * DKS]; XFn = n => n;
+      const GX0 = DKX - .95, DX0 = DKX - .95, GZ0 = DKZ - DKD / 2, GZ1 = DKZ + DKD / 2, GTY0 = .7, GTY1 = .76, TY0 = .7, TY1 = .76;
+      const GM = { big: ['#6a5b8c', '#b7a6d6'], dark: ['#4a3d66', '#7d6b9e'], rgbA: ['#b26ad8', '#f4d3ff'], rgbB: ['#5ab6e0', '#d6f4ff'], scr: ['#3f3560', '#8a78ba'] };
+      const GY = .76, GTOP = GY + .05;
+      /* ── 桌子：沿用书桌同款板面 ── */
+      { const r0 = .12, TO = [[DX0 + .95, DKZ - DKD / 2], [DX0 + .95, DKZ + DKD / 2]]; const XA2 = DKX - .95 + .72;
+        for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 + Math.PI / 2 * k / 6; TO.push([XA2 + r0 + r0 * Math.cos(a), GZ1 - r0 + r0 * Math.sin(a)]); }
+        slab(TO, TY0, TY1, M.snow); }
+      /* 桌腿（四条银腿） */
+      obj(DKZ + 1.06, () => { [[GX0 + .12, GZ0 + .14], [DKX + .76, GZ0 + .14], [GX0 + .12, GZ1 - .14], [DKX + .76, GZ1 - .14]].forEach(([x, z]) => { lathe(x, z, [[.016, 0], [.019, GTY0 - .02], [.028, GTY0]], M.silver, 8); });
+        lnW([GX0 + .08, GTY1 + .002, GZ0 + .08], [DKX + .8, GTY1 + .002, GZ0 + .08], '#ffffff', .008, .6); });
+      /* ── 侧透机箱（右侧，落地）── */
+      const RCX = DKX + .52, RCZ = DKZ - .1, RW = .46, RD = .78, RH = .92;
+      obj(RCZ + .4, () => {
+        box(RCX - RW / 2, RCX + RW / 2, .02, .02 + RH, RCZ - RD / 2, RCZ + RD / 2, GM.dark, { c: [RCX, .02 + RH / 2, RCZ] });
+        /* 朝观众那面：侧透玻璃 */
+        mf([[RCX - RW / 2 + .02, .06, RCZ + RD / 2 + .002], [RCX - RW / 2 + .02, .02 + RH - .04, RCZ + RD / 2 + .002],
+            [RCX + RW / 2 - .02, .02 + RH - .04, RCZ + RD / 2 + .002], [RCX + RW / 2 - .02, .06, RCZ + RD / 2 + .002]],
+           GM.big, { n: [0, 0, 1], s: '#ffffff', w: .5, so: .55, op: .22 });
+        /* 顶盖一条小灯带 */
+        lnW([RCX - RW / 2 + .03, .02 + RH + .002, RCZ + RD / 2 - .03], [RCX + RW / 2 - .03, .02 + RH + .002, RCZ + RD / 2 - .03], GM.rgbA[1], .008, .9);
+      });
+      /* 玻璃里的三把环形风扇（竖着排）+ 主板光 */
+      obj(RCZ + .39, () => {
+        for (let k = 0; k < 3; k++) {
+          const fy = .2 + k * .26;
+          const q = toC([RCX - .02, fy, RCZ + RD / 2 + .004]);
+          if (q[2] < .2) continue;
+          const p = pr(q), rr = Math.max(1.5, .085 * f / q[2]);
+          const ccol = k % 2 ? GM.rgbB : GM.rgbA;
+          cur.push({ d: q[2] - .02, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .92)}" fill="none" stroke="${ccol[1]}" stroke-width="${N1(rr * .26)}" stroke-opacity=".85"/>` });
+          cur.push({ d: q[2] - .01, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .74)}" fill="${ccol[0]}" fill-opacity=".30"/>` });
+          cur.push({ d: q[2], s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .3)}" fill="${GM.dark[0]}" fill-opacity=".8"/>` });
+          GLOW.push([RCX - .02, fy, RCZ + RD / 2 + .004, .10]);
+        }
+      });
+      /* ── 双屏：左大右小 + 支架 ── */
+      const SCZ = DKZ - .22, SCY = GY + .40;
+      obj(SCZ + .2, () => {
+        const A = [[DKX - .60, SCY - .22, SCZ], [DKX - .60, SCY + .24, SCZ], [DKX - .06, SCY + .26, SCZ], [DKX - .06, SCY - .20, SCZ]];
+        mf(A, GM.scr, { c: [DKX - .33, SCY, SCZ + .4], n: [0, 0, 1], s: '#cfc0ee', w: .5, so: .5 });
+        mf(A.map(p => [p[0], p[1], p[2] + .003]), GM.scr, { c: [DKX - .33, SCY, SCZ + .4], n: [0, 0, 1], op: .35, s: 'none' });
+        const B = [[DKX + .06, SCY - .10, SCZ + .02], [DKX + .06, SCY + .30, SCZ + .02], [DKX + .42, SCY + .32, SCZ + .06], [DKX + .42, SCY - .08, SCZ + .06]];
+        mf(B, GM.scr, { c: [DKX + .24, SCY + .1, SCZ + .5], n: [0, 0, 1], s: '#cfc0ee', w: .5, so: .5 });
+        ln0([DKX - .33, SCY - .20, SCZ], [DKX - .33, GY, SCZ], '#9b8bbd', 2.4);
+        ln0([DKX + .24, SCY - .08, SCZ + .04], [DKX + .24, GY, SCZ + .04], '#9b8bbd', 2);
+        ln0([DKX - .56, GY, SCZ], [DKX - .10, GY, SCZ], '#b3a3d2', 2.2);
+        ln0([DKX + .08, GY, SCZ + .04], [DKX + .40, GY, SCZ + .04], '#b3a3d2', 2);
+        GLOW.push([DKX - .33, SCY, SCZ, .34]); GLOW.push([DKX + .24, SCY + .1, SCZ + .04, .22]);
+      });
+      /* ── 灯带：桌沿一条 ── */
+      obj(DKZ + .02, () => {
+        ln0([GX0 + .04, GTY0 - .02, GZ1 - .04], [DKX + .84, GTY0 - .02, GZ1 - .04], GM.rgbA[1], 3.2, .55);
+        ln0([GX0 + .04, GTY0 - .02, GZ1 - .04], [DKX + .84, GTY0 - .02, GZ1 - .04], GM.rgbB[1], 1.2, .8);
+      });
+      /* ── 电竞椅：直接照搬书桌那一把（椭圆靠背 + 菱格 + 四条腿）── */
+      { const CDY = .08, GCX = 4.2, GCZ = 1.42, K3 = (u, y, v) => [GCX - u, y - CDY, GCZ + v], rr = (w, d, r, cv, i) => rrect(0, cv, w, d, r)(i), VEL2 = ['#bfaed3', '#ebe3f6'];
+        obj(GCZ - .02, () => { [[-.2, -.17], [.2, -.17], [-.2, .18], [.2, .18]].forEach(([u, v]) => { const p = K3(u, 0, v); lathe(p[0], p[2], [[.013, 0], [.018, .06], [.024, .44 - CDY], [.03, .47 - CDY]], M.snow, 8); });
+          ringsMesh([[0, .46], [0, .51]].map(([i, y]) => rr(.5, .46, .08, 0, i).map(q => K3(q[0], y, q[1]))), M.snow, { cap: 1 });
+          ringsMesh([[.02, .51], [0, .53], [0, .56], [.04, .59], [.1, .6]].map(([i, y]) => rr(.47, .43, .08, .01, i).map(q => K3(q[0], y, q[1]))), M.powder, { cap: 1 }); });
+        obj(GCZ - .01, () => { const A = .205, B = .255, yc = .9, vb = -.2, tl = .12, P = (s, t, dv) => { const u = A * s * Math.cos(t), y = yc + B * s * Math.sin(t); return K3(u, y, vb - (y - yc) * tl + dv); };
+          const puf = s => .01 + .048 * (1 - s * s), PB = (X, Y, e) => K3(A * X, yc + B * Y, vb - B * Y * tl + puf(Math.hypot(X, Y)) + e);
+          [-1, 1].forEach(sg => tube([K3(sg * .19, .58, -.19), K3(sg * .17, .66, -.195), P(1.04, sg > 0 ? -Math.PI / 4 : -3 * Math.PI / 4, 0)], () => [.016, .016], M.snow, 6));
+          const R = [1, .9, .76, .58, .38, .18, .04].map(s => { const r = []; for (let i = 0; i < 32; i++) r.push(P(s, i / 32 * Math.PI * 2, puf(s))); return r; }); ringsMesh(R, VEL2, { c: K3(0, yc, vb - .3) });
+          const fr = []; for (let i = 0; i <= 40; i++) fr.push(P(1.04, i / 40 * Math.PI * 2, .012)); tube(fr, () => [.02, .02], M.snow, 8);
+          sph(P(1.13, Math.PI / 2, .012), .024, '#f2e8ff', { s: '#d1c5e0' }); }); }
+      /* ── 猫耳耳机：搭在桌上、椅背后头那侧 ── */
+      obj(DKZ - .3, () => {
+        const HX = DKX - .2, HZ = DKZ + .04, HY = TY1 + .02;
+        /* 头梁：半圆拱 */
+        const pt = []; for (let k = 0; k <= 18; k++) { const a = Math.PI * k / 18; pt.push([HX + .1 * Math.cos(a), HY + .09 + .1 * Math.sin(a), HZ]); }
+        tube(pt, () => [.012, .012], GM.big, 8);
+        /* 两只耳罩（左、右各一：外圈 + 内圈 + 中心） */
+        [-1, 1].forEach(sg => {
+          const ex = HX + sg * .1, ey = HY + .09;
+          sph([ex, ey, HZ], .038, GM.dark[1], { s: '#ffffff', w: .5 });
+          const q = toC([ex, ey, HZ + .02]);
+          if (q[2] > .2) {
+            const p = pr(q), rr = Math.max(1.2, .038 * f / q[2]);
+            cur.push({ d: q[2] - .01, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .9)}" fill="none" stroke="${GM.rgbA[1]}" stroke-width="${N1(rr * .36)}" stroke-opacity=".95"/>` });
+            cur.push({ d: q[2] - .005, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .46)}" fill="${GM.rgbA[0]}" fill-opacity=".55"/>` });
+          }
+          GLOW.push([ex, ey, HZ, .07]);
+          /* 猫耳：三角在头顶两侧 */
+          const e1 = [ex + sg * .022, ey + .052, HZ], e2 = [ex + sg * .062, ey + .052, HZ], e3 = [ex + sg * .048, ey + .108, HZ];
+          mf([[e1[0], e1[1], e1[2]], [e2[0], e2[1], e2[2]], [e3[0], e3[1], e3[2]], [e1[0], e1[1], e1[2]]], GM.big, { n: [0, 0, 1], s: '#e6d8ff', w: .45 });
+          mf([[e1[0] + sg * .012, e1[1] + .008, e1[2]], [e2[0] - sg * .006, e2[1] + .008, e2[2]], [e3[0] - sg * .008, e3[1] - .014, e3[2]], [e1[0] + sg * .012, e1[1] + .008, e1[2]]], GM.rgbA, { n: [0, 0, 1], op: .5, s: 'none' });
+        });
+      });
+      /* ── 水杯：玻璃杯里半杯水 ── */
+      obj(DKZ - .28, () => { const cx = DKX + .62, cz = DKZ + .2, cb = TY1 + .004;
+        lathe(cx, cz, [[.032, cb], [.035, cb + .02], [.033, cb + .07], [.031, cb + .1], [.034, cb + .105]], M.glass, 14);
+        lathe(cx, cz, [[.029, cb + .008], [.03, cb + .03], [.03, cb + .065]], ['#a9c7e8', '#d8ecff'], 12);
+        if (!mir) lnW([cx + .034, cb + .1, cz], [cx + .034, cb + .1, cz + .06], '#ffffff', .004, .8); });
+      /* ── 墙上海报（两幅）+ 竖向灯带 ── */
+      if (!mir) obj(DKZ - .6, () => {
+        const WZ = DKZ - .44;
+        const p1 = [[DKX - .78, .84, WZ], [DKX - .78, 1.42, WZ], [DKX - .46, 1.42, WZ], [DKX - .46, .84, WZ]];
+        mf(p1, ['#514070', '#a78ec9'], { n: [0, 0, 1], s: '#efe4ff', w: .6, so: .8 });
+        const p2 = [[DKX + .12, .96, WZ], [DKX + .12, 1.4, WZ], [DKX + .46, 1.4, WZ], [DKX + .46, .96, WZ]];
+        mf(p2, ['#3f4f7e', '#8fb0e0'], { n: [0, 0, 1], s: '#e6f2ff', w: .6, so: .8 });
+        /* 海报上的撞色小斜块 */
+        mf([[DKX - .74, .9, WZ + .001], [DKX - .74, .96, WZ + .001], [DKX - .56, 1.3, WZ + .001], [DKX - .56, 1.24, WZ + .001]], ['#f4d3ff', '#b26ad8'], { n: [0, 0, 1], op: .55, s: 'none' });
+        mf([[DKX + .16, 1.1, WZ + .001], [DKX + .16, 1.14, WZ + .001], [DKX + .42, 1.34, WZ + .001], [DKX + .42, 1.3, WZ + .001]], ['#d6f4ff', '#5ab6e0'], { n: [0, 0, 1], op: .55, s: 'none' });
+        ln0([DKX - .78, 1.46, WZ], [DKX - .46, 1.46, WZ], GM.rgbA[1], 2.4, .7);
+        ln0([DKX + .12, 1.44, WZ], [DKX + .46, 1.44, WZ], GM.rgbB[1], 2.4, .7);
+        /* 竖向灯带（墙角那根） */
+        ln0([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbB[1], 3.2, .5);
+        ln0([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbA[1], 1.1, .85);
+      });
+      XF = null; XFn = n => n;
+    }
+
     
     PART = 'nook';
     if (!mir && cX === ROOM.PG[2]) { const [a, b] = SEG[0], ar = ARC(a, b, NY, NR, .03);
@@ -43447,7 +43562,7 @@ const RMX = (() => {
     return PC0.m[refX] || (PC0.m[refX] = { a: paint(refX, false), b: paint(refX, true) });
   }
   /* 每件家具在地上的前后范围（离窗的 z）：倒影从后沿开始，到前沿以下渐隐 */
-  const RNG_Z = { win: [0, 0], bed: [BZ0 - .5, BZ1 + .5], corrL: [BZ1 - .1, BZ1 + 1.6], rock: [1.3, 2.7], piano: [1.55, 3.4], desk: [1.4, 2.7], chand: [2.3, 2.3] };
+  const RNG_Z = { win: [0, 0], bed: [BZ0 - .5, BZ1 + .5], corrL: [BZ1 - .1, BZ1 + 1.6], rock: [1.3, 2.7], piano: [1.55, 3.4], desk: [1.4, 2.7], gaming: [1.35, 2.85], chand: [2.3, 2.3] };
   /* 地毯在屏幕上的轮廓（倒影遮掉这一块：地毯不反光） */
   function rugHoles(cam) {
     const P = (x, z) => cam.P(x, 0, D - z), q = [[GX0, GZ0], [GX1, GZ0], [GX1, GZ1 + .05], [GX0, GZ1 + .05]].map(([x, z]) => P(x, z)), e = [];
@@ -43995,7 +44110,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
 #c-rtray.hold+#c-rfl{visibility:hidden}
 #rfog{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .tg[data-id="mist"] .md svg .n,.gd-r.rfog .tg[data-id="mist"] .md svg .f{display:none}.gd-r.rfog .tg[data-id="mist"] .md svg .n{display:inline}
-.tg[data-id="swap3"] .md svg .p,.gd-r.r3desk .tg[data-id="swap3"] .md svg .d{display:none}.gd-r.r3desk .tg[data-id="swap3"] .md svg .p{display:inline}
+.tg[data-id="swap3"] .md svg .p,.gd-r.r3desk .tg[data-id="swap3"] .md svg .d{display:none}.gd-r.r3desk .tg[data-id="swap3"] .md svg .p{display:inline}.gd-r.r3gaming .tg[data-id="swap3"] .md svg .p,.gd-r.r3gaming .tg[data-id="swap3"] .md svg .d{display:none}.gd-r.r3gaming .tg[data-id="swap3"] .md svg .g{display:inline}
 .gd-r.room .tg .en{font-size:max(11.5px,calc(16.5px * var(--k)))}.gd-r.room .tg .zh{font-size:max(8.2px,calc(9.6px * var(--k)));opacity:.82}.gd-r.room .tg.far .ti{opacity:.8}.gd-r.room.night .tg.far .ti{opacity:.86}
 .gd-r.noic #apps{opacity:0;transition:opacity .4s ease}.gd-r.noic #apps *{pointer-events:none!important}
 .rneon{position:absolute;left:0;top:0;visibility:hidden;opacity:0;transition:opacity 4s ease,visibility 0s 4s}.gd-r.rfog .rneon{visibility:visible;opacity:1;transition:opacity 4s ease 1.2s,visibility 0s}.rneon .rn{position:absolute;overflow:hidden}.rneon i{position:absolute;display:block;border-radius:50%;animation:rnr 56s linear infinite;will-change:transform}
@@ -44007,7 +44122,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
   /* v484-p 「去回廊」图标：两道拱 */
   const TOC_ICON = '<path d="M3.5 20.5h17"/><path d="M5 20.5v-8a3 3 0 0 1 6 0v8M13 20.5v-8a3 3 0 0 1 6 0v8"/><path d="M4 7.5c4-3.6 12-3.6 16 0"/>';
   
-  const SWAP_ICON = '<g class="p"><path d="M3.8 9.4h12.4c2.6 0 3.9 1.6 3.9 3.4 0 2.2-1.8 3.7-4 3.7H3.8z"/><path d="M3.8 12.7h9.4" opacity=".55"/><path d="M6.6 16.5v3.4M14.6 16.5v3.4"/></g><g class="d"><path d="M3.2 9.6h17.6"/><path d="M5.2 9.6v9.8M18.8 9.6v9.8"/><path d="M12.6 9.6v4.2h6.2" opacity=".6"/></g>';
+  const SWAP_ICON = '<g class="p"><path d="M3.8 9.4h12.4c2.6 0 3.9 1.6 3.9 3.4 0 2.2-1.8 3.7-4 3.7H3.8z"/><path d="M3.8 12.7h9.4" opacity=".55"/><path d="M6.6 16.5v3.4M14.6 16.5v3.4"/></g><g class="d"><path d="M3.2 9.6h17.6"/><path d="M5.2 9.6v9.8M18.8 9.6v9.8"/><path d="M12.6 9.6v4.2h6.2" opacity=".6"/></g><g class="g"><path d="M6.9 8.6h10.2a3.6 3.6 0 0 1 3.6 3.6v3.2a3.6 3.6 0 0 1-3.6 3.6h-1.2l-1.4-1.8h-5l-1.4 1.8H6.9a3.6 3.6 0 0 1-3.6-3.6v-3.2a3.6 3.6 0 0 1 3.6-3.6z"/><path d="M4.8 13.4h3.8M6.7 11.5v3.8" opacity=".55"/><path d="M15.6 12.6h.1M18.2 14.4h.1" opacity=".55"/></g>';
   /* v484-p 起雾器图标（用户：要看得出开着还是关着）：开着是出风口 + 三缕雾，关着只有出风口，和窗纱一样换图 */
   const MIST_ICON = '<g class="f"><path d="M3.4 9h17.2v6H3.4z"/><path d="M6.4 12h11.2" opacity=".55"/></g><g class="n"><path d="M3.4 4.2h17.2v4.4H3.4z"/><path d="M6.4 6.4h11.2" opacity=".55"/><g class="w"><path d="M7.4 11.4c-1.3 1.2 1.3 2.3 0 3.6s1.3 2.3 0 3.6"/><path d="M12 11.4c-1.3 1.4 1.3 2.7 0 4.1s1.3 2.7 0 4.1"/><path d="M16.6 11.4c-1.3 1.2 1.3 2.3 0 3.6s1.3 2.3 0 3.6"/></g></g>';
   /* v484-p 夜曲图标（Serenade，琴谱的入口）：两枚连着的八分音符；v484-p 用户：和聊天里的高音谱号一样斜一点 */
@@ -44030,12 +44145,13 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
   ];
   
   const SLOT_R3D = [[5.02, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.2, 'r', 0, .92], [5.47, .93, 1.5, 'r', 0, .7]];
+  const SLOT_R3G = [[4.86, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.24, 'r', 0, .92], [5.5, .93, 1.5, 'r', 0, .7]];
   const PAGES_R = [['curtain', 'tocloister', 'mist'], ['lamp'], ['swap3', 'score', 'notes']];
-  let SLR = null, SLD = null;
+  let SLR = null, SLD = null, SLG = null;
   function slots() {
     const mk = pg => pg.map(([X, Y, z, side, sp, ks]) => ({ X, Y, Z: D - z, side, sp: !!sp, ks }));
-    if (!SLR) { SLR = SLOT_R.map(mk); SLD = SLR.slice(0, 2).concat([mk(SLOT_R3D)]); }
-    return ROOM.R3 === 'desk' ? SLD : SLR;
+    if (!SLR) { SLR = SLOT_R.map(mk); SLD = SLR.slice(0, 2).concat([mk(SLOT_R3D)]); SLG = SLR.slice(0, 2).concat([mk(SLOT_R3G)]); }
+    return ROOM.R3 === 'gaming' ? SLG : (ROOM.R3 === 'desk' ? SLD : SLR);
   }
   /* v484-p 时间行第三行：「昵称的房间」（昵称是宿主传进来的，没有就写「你的房间」） */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -44059,7 +44175,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
       const st = 'position:absolute;pointer-events:none;left:' + ((w[0] - r - FLOOR.X0) * U).toFixed(1) + 'px;top:' + ((FLOOR.Z1 - (D - w[1]) - r) * U).toFixed(1) + 'px;width:' + (2 * r * U).toFixed(1) + 'px;height:' + (2 * r * U).toFixed(1) + 'px'; if (b._st !== st) { b._st = st; b.style.cssText = st; }
       if (b.firstChild._st !== 1) { b.firstChild._st = 1; b.firstChild.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; } return { cv: b.firstChild, X: w[0], z: w[1], XR, r }; };
     Object.assign(FLOOR, { X0: -7.0, X1: 7.0, Z0: 1.0, Z1: ZB + .4 });
-    if (OPT.r3 === 'desk' || OPT.r3 === 'piano') ROOM.R3 = OPT.r3;
+    if (OPT.r3 === 'desk' || OPT.r3 === 'piano' || OPT.r3 === 'gaming') ROOM.R3 = OPT.r3;
     if (CURT_SEQ.includes(OPT.curtMode)) ROOM.cstep = CURT_SEQ.indexOf(OPT.curtMode); if (OPT.tray != null) ROOM.tray = !!OPT.tray;
     if (OPT.uname != null) ROOM.uname = String(OPT.uname);
     RT.classList.add('room');
@@ -44076,7 +44192,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, T = ROOM.T = Math.max(0, Math.round(parseFloat(getComputedStyle(RT).getPropertyValue('--gd-top')) || 58)), Hv = Math.max(240, H - T), yh = T + YH_FAR * Hv;
     V.w = W; V.h = H; V.yh = yh; V.f = Math.min(Math.max(.6 * Hv, (Hv - YH_FAR * Hv) / Math.tan(VCAP)), (yh - T - 6) / ((4.62 - V.E) / (D - CZ0))); V.d = 0; V.mode = 'far'; V.port = true; V.cx = W / 2; V.dpr = Math.min(2, window.devicePixelRatio || 1);
     LZN = RZN = .8 - V.d;
-    STOPS = ROOM.PG.slice(); V.single = false; V.rest = null; V.farN = false; RT.classList.toggle('rdawn', V.theme === 'L' && V.wx === 'dawn'); RT.classList.toggle('r3desk', ROOM.R3 === 'desk'); { const t = ROOT.querySelector('.tg[data-id="swap3"]'), dk = ROOM.R3 === 'desk'; if (t) { t.querySelector('.en').textContent = dk ? 'Piano' : 'Desk'; t.querySelector('.zh').textContent = dk ? '钢琴' : '书桌'; t.querySelector('.ti').setAttribute('aria-label', dk ? 'Piano 钢琴' : 'Desk 书桌'); } } /* v484-p 用户：这枚写的是「按了会换成的那一样」（摆钢琴时写 Desk 书桌，摆书桌时写 Piano 钢琴） */
+    STOPS = ROOM.PG.slice(); V.single = false; V.rest = null; V.farN = false; RT.classList.toggle('rdawn', V.theme === 'L' && V.wx === 'dawn'); RT.classList.toggle('r3desk', ROOM.R3 === 'desk'); RT.classList.toggle('r3gaming', ROOM.R3 === 'gaming'); { const t = ROOT.querySelector('.tg[data-id="swap3"]'), R3L = { piano:['Desk','书桌','Desk 书桌'], desk:['Arcade','电竞房','Arcade 电竞房'], gaming:['Piano','钢琴','Piano 钢琴'] }[ROOM.R3] || ['Desk','书桌','Desk 书桌']; if (t) { t.querySelector('.en').textContent = R3L[0]; t.querySelector('.zh').textContent = R3L[1]; t.querySelector('.ti').setAttribute('aria-label', R3L[2]); } } /* v484-p 用户：这枚写的是「按了会换成的那一样」（摆钢琴时写 Desk 书桌，摆书桌时写 Piano 钢琴） */
   }
   function gradeSVG(sv) {
     const W = V.w, H = V.h, q = rlt(), sk = sunK(), yw = V.yh + V.E * V.f / (D + V.d);
@@ -44198,6 +44314,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
       { id: 'rfl', Zr: D - 2, home: P[1], Xr: [TRX - .5, TRX + .5], Zn: D - TRZ, html: flameHTML }, /* v484-p 蜡烛的火：一层活的 */
       pc('rpiano', 'piano', P[2], [2.4, 5.4], 1.25, 3.55, () => ROOM.R3 === 'piano'),
       pc('rdesk', 'desk', P[2], [2.9, 5.5], 1.0, 2.7, () => ROOM.R3 === 'desk'),
+      pc('rgaming', 'gaming', P[2], [2.9, 5.6], 1.15, 2.85, () => ROOM.R3 === 'gaming'),
       pc('rchand', 'chand', P[1], [-2.2, 2.2], 1.6, 3.0),
       { id: 'rcat', Zr: Zr(RCZ), home: P[1], Xr: [RCX - .8, RCX + .8], Zn: Zr(RCZ + .35), html: rcatHTML, post: rcatPost }, /* v685-p 一只猫，蹲在茶几右前方 */
       { id: 'rgrade', Zr: 1e6, home: 0, screen: true, build: sv => gradeSVG(sv) }].filter(keep); /* 第六稿：屋里的光影一层，按外面的世界和明暗换 */
@@ -45349,6 +45466,8 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
   var GD = { host: null, rt: null, api: null, theme: null, wxT: 0, wxBusy: false, iv: 0 };
   var MAP = { memory: 'app:memory', blog: 'app:blog', letters: 'app:letters', gallery: 'app:gallery', calendar: 'app:calendar', fav: 'app:fav', map: 'app:map', reverie: 'app:reverie', chat: 'app:chat', beyond: 'app:beyond', friends: 'app:friends', space: 'app:space', call: 'app:call', see: 'app:see', guide: 'app:guide', icode: 'app:icode', player: 'app:player', set: 'app:set', store: 'app:store', data: 'app:data', visual: 'app:visual', diy: 'app:diy', notes: 'notes' /* v479-p 房间第三页那枚便笺＝点主页 Desk 的便笺小组件 */ };
   function G() { try { _mp.desk = _mp.desk || {}; return _mp.desk.garden = _mp.desk.garden || {}; } catch (e) { return {}; } }
+  var R3NEXT = { piano: 'desk', desk: 'gaming', gaming: 'piano' };
+  function R3PICK(v) { return v === 'gaming' ? 'gaming' : (v === 'desk' ? 'desk' : 'piano'); }
   function gOn() { try { var g = _mp && _mp.desk && _mp.desk.garden; return !!(g && (g.on || g.room)); } catch (e) { return false; } } /* v450-p 两个主题开着哪个都算 */
   function scOf(g) { return g && g.room ? 'room' : ''; }
   function camOf(g) { return scOf(g) === 'room' ? 'far' : (g && g.cam === 'far' ? 'far' : 'near'); } /* v450-p 房间默认远景、回廊默认近景，各记各的 */
@@ -45373,7 +45492,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     var sr = h.attachShadow({ mode: 'open' }); sr.innerHTML = '<style>' + window.IBGardenCSS + '</style><div class="gd-r">' + window.IBGardenHTML + '</div>';
     GD.host = h; GD.rt = sr.querySelector('.gd-r'); GD.tk = null; measure();
     var g = G(); GD.theme = dark() ? 'N' : 'L'; GD.scene = scOf(g); GD.uname = uname(); var rm = GD.scene === 'room';
-    try { GD.api = window.IBGardenBoot(sr, GD.rt, seatOpt({ scene: GD.scene, xf: !!GD.xfIn, theme: GD.theme, fx: fxOf(), pages: rm ? g.rpages3 : g.pages, hide: hideList(), glass: !!g.glass, curtain: rm || g.curt !== false, curtMode: g.rcurt || 'side', tray: true, fog: !!g.rfog, r3: g.r3 === 'desk' ? 'desk' : 'piano', uname: GD.uname, wx: wxOf(g), weather: { kind: g.wk || 'clear', level: 0.6 }, mode: camOf(g) })); } /* v450-p scene / curtMode / r3 / uname 只有房间认 */
+    try { GD.api = window.IBGardenBoot(sr, GD.rt, seatOpt({ scene: GD.scene, xf: !!GD.xfIn, theme: GD.theme, fx: fxOf(), pages: rm ? g.rpages3 : g.pages, hide: hideList(), glass: !!g.glass, curtain: rm || g.curt !== false, curtMode: g.rcurt || 'side', tray: true, fog: !!g.rfog, r3: R3PICK(g.r3), uname: GD.uname, wx: wxOf(g), weather: { kind: g.wk || 'clear', level: 0.6 }, mode: camOf(g) })); } /* v450-p scene / curtMode / r3 / uname 只有房间认 */
     catch (e) { console.warn('garden boot', e); h.remove(); GD.host = GD.rt = null; return false; }
     GD.api.onLoaded = GD.xfIn ? xfReady : null; if (!GD.seat && GD.scene === 'room' && GD.backPage != null) { var bp9 = GD.backPage; GD.backPage = null; try { GD.api.set({ page: bp9 }); } catch (e) { } } /* 手机端 v688：从琴前回来，房间停在钢琴那一页 */ GD.api.onOpen = open; GD.api.onOrder = function (pages) { var k = GD.scene === 'room' ? 'rpages3' : 'pages'; loadMP().then(function () { G()[k] = pages; saveMP(); }); };
     GD.api.onCurt = function (m) { loadMP().then(function () { G().rcurt = m; saveMP(); }); }; GD.api.onFog = function (on) { loadMP().then(function () { G().rfog = !!on; saveMP(); }); }; /* v450-p 窗纱图标点的，记下来 */
@@ -45384,7 +45503,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     return true;
   }
   
-  window._gdRoom = function () { if (!GD.api || !GD.host || GD.scene !== 'room' || GD.seat || GD.xf) return null; return { api: GD.api, r3: G().r3 === 'desk' ? 'desk' : 'piano' }; };
+  window._gdRoom = function () { if (!GD.api || !GD.host || GD.scene !== 'room' || GD.seat || GD.xf) return null; return { api: GD.api, r3: R3PICK(G().r3) }; };
   function goSeat(seat, txt, done) { if (GD.xf || !GD.api || !GD.host || GD.scene !== 'room' || !!seat === !!GD.seat) return false; GD.xf = true; GD.seat = seat || null; GD.seatDone = done || null; if (!seat) GD.backPage = 2; /* 回来还在钢琴那一页 */ xfShow(txt); try { GD.api.leave(); } catch (e) { }
     setTimeout(function () { try { GD.api.destroy(); } catch (e) { } if (GD.host) GD.host.remove(); GD.host = GD.rt = GD.api = null; clearInterval(GD.iv); GD.iv = 0;
       requestAnimationFrame(function () { requestAnimationFrame(function () { GD.xf = false; GD.xfIn = true; try { window._gdApply(); } finally { GD.xfIn = false; } if (!GD.api) xfDrop(); }); }); }, 360); return true; }
@@ -45427,7 +45546,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     if (id === 'toroom' || id === 'tocloister') { goScene(id === 'toroom'); return; }
     if (id === 'score') { try { if (window.IBSerenade && IBSerenade.desk) IBSerenade.desk.open(); } catch (e) { } return; } 
     if (id === 'gcurt' || id === 'gglass') { loadMP().then(function () { var g = G(); if (id === 'gcurt') g.curt = g.curt === false; else g.glass = !g.glass; saveMP(); window._gdApply(); }); return; } /* v479-p 回廊第一页两枚小按钮：窗纱、封窗（原来是 Visual 卡里的两行开关，写的是同一处设置） */
-    if (id === 'swap3') { loadMP().then(function () { var g = G(); g.r3 = g.r3 === 'desk' ? 'piano' : 'desk'; saveMP(); window._gdApply(); }); return; } /* v464-p 第三页那枚：钢琴和书桌互换 */
+    if (id === 'swap3') { loadMP().then(function () { var g = G(); g.r3 = R3NEXT[g.r3] || 'desk'; saveMP(); window._gdApply(); }); return; } /* v464-p 第三页那枚：钢琴和书桌互换 */
     try { if (id === 'api') { navTo('api'); return; } if (id === 'bubble') { _sec.visual = 'chat'; navTo('visual'); return; } } catch (e) { }
     var el = MAP[id] && document.querySelector('#sec-profile-cal [data-dk="' + MAP[id] + '"]');
     if (el) { el.click(); return; }
@@ -45466,7 +45585,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     ui(); var g = G();
     if (!gOn()) { unmount(); return; }
     if (GD.api && GD.scene !== scOf(g)) unmount(); /* v450-p 两个主题互换：拆掉重开 */
-    if (GD.api) GD.api.set({ glass: !!g.glass, curtain: GD.scene === 'room' || g.curt !== false, wx: wxOf(g), mode: camOf(g), r3: g.r3 === 'desk' ? 'desk' : 'piano', tray: true });
+    if (GD.api) GD.api.set({ glass: !!g.glass, curtain: GD.scene === 'room' || g.curt !== false, wx: wxOf(g), mode: camOf(g), r3: R3PICK(g.r3), tray: true });
     sync();
   };
   function bind() {
