@@ -42965,51 +42965,66 @@ const RMX = (() => {
     
     if (cX === ROOM.PG[0]) {
     PART = 'bed';
-    if (!mir) obj(.28, () => { const X = WL, x1 = WL + .048, z0 = PZ0, z1 = PZ1, y0 = PY0, y1 = PY1, e = PFW;
-      box(X, x1, y1 - e, y1, z0, z1, M.frame); box(X, x1, y0, y0 + e, z0, z1, M.frame); box(X, x1, y0 + e, y1 - e, z0, z0 + e, M.frame); box(X, x1, y0 + e, y1 - e, z1 - e, z1, M.frame);
-      box(X, x1 - .02, y0 + e, y1 - e, z0 + e, z0 + e + .016, M.white); box(X, x1 - .02, y0 + e, y1 - e, z1 - e - .016, z1 - e, M.white); box(X, x1 - .02, y1 - e - .016, y1 - e, z0 + e, z1 - e, M.white); box(X, x1 - .02, y0 + e, y0 + e + .016, z0 + e, z1 - e, M.white);
-      [[y1 - .012, z0, z1], [y0 + .012, z0, z1]].forEach(([y, a, b]) => lnW([x1 + .001, y, a + .01], [x1 + .001, y, b - .01], '#ffffff', .004, .95));
-      lnW([x1 + .001, y0 + .01, z1 - .012], [x1 + .001, y1 - .01, z1 - .012], '#ffffff', .004, .9);
-      [[y0, z0], [y0, z1], [y1, z0], [y1, z1]].forEach(([y, z]) => sph([x1 + .006, y + (y === y0 ? .036 : -.036), z + (z === z0 ? .036 : -.036)], .016, '#f1ebf7', { s: '#b9aacd', w: .4 })); });
-    obj(.2995, () => { const d = BZ1 - BZ0 + .2, z0 = BZC - d / 2; box(WL + .005, HBX - .025, .04, HBH - .02, z0, z0 + d, M.ice); }); /* 靠板底板先画（11-08：原来跟竖条一起排远近，靠窗那半边的竖条被底板盖住，两头花纹不一样） */
-    obj(.3, () => { const d = BZ1 - BZ0 + .2, z0 = BZC - d / 2, n = 11, cw = d / n;
-      for (let k = 0; k < n; k++) { const zc = z0 + cw * (k + .5), path = []; for (let q = 0; q <= 9; q++) path.push([HBX - .03, .085 + (HBH - .2) * q / 9, zc]); tube(path, t => { const e = Math.sqrt(Math.min(1, t / .07, (1 - t) / .05)); return [cw * .5 * (.7 + .3 * e), .034 * e + .004]; }, M.ice, 10); }
-      tube([[HBX - .045, HBH - .055, z0 - .015], [HBX - .045, HBH - .055, z0 + d + .015]], () => [.058, .06], M.ice, 14);
-      if (!mir) for (let k = 1; k < n; k++) { const z = z0 + cw * k; ln([HBX + .006, .1, z], [HBX + .006, HBH - .13, z], '#b6a1cf', .9, .55); } });
-    obj(.31, () => { box(WL + .32, BXE - .18, 0, .07, BZ0 + .16, BZ1 - .16, M.slate);
-      loftX((HBX + BXE) / 2, BZC, BXE - HBX, BZ1 - BZ0, .07, [[.014, .07], [0, .088], [0, .245], [.016, .262]], M.ice);
-      if (!mir) { const yl = .2545; [[BZ1 + .001, 1], [BZ0 - .001, -1]].forEach(([z]) => lnW([HBX + .06, yl, z], [BXE - .06, yl, z], '#efe7fa', .004, .85)); lnW([BXE + .001, yl, BZ0 + .06], [BXE + .001, yl, BZ1 - .06], '#efe7fa', .004, .85); } });
-    obj(.32, () => loftX((HBX + BXE) / 2 + .01, BZC, BXE - HBX - .12, BZ1 - BZ0 - .18, .07, [[.015, .262], [0, .282], [0, .44], [.02, .458]], M.sheet));
-    const DX0 = WL + .72, DX1 = BXE + .035;
-    obj(.33, () => { loftX((DX0 + DX1) / 2, BZC, DX1 - DX0, BZ1 - BZ0 - .04, .1, [[.03, .29], [0, .32], [-.022, .4], [-.016, .49], [.02, .54], [.07, .562], [.12, .568]], M.white);
-      if (!mir && !NOIR()) { const R = rnd(77); for (let i = 0; i < 7; i++) { const x = DX0 + .45 + R() * (DX1 - DX0 - .7), z = BZ0 + .3 + R() * (BZ1 - BZ0 - .6), l = .12 + R() * .2, a = (R() - .5) * .9; lnW([x, .5705, z], [x + l * Math.cos(a), .5705, z + l * Math.sin(a)], '#d9cfe7', .005, .7); lnW([x + .01, .5708, z + .01], [x + .01 + l * .8 * Math.cos(a), .5708, z + .01 + l * .8 * Math.sin(a)], '#ffffff', .004, .9); } } });
-    /* 贴合处的暗：被子垂边压在床座上、枕头压在床单上、翻边和针织毯的边落在被面上 */
-    if (!mir) grp(.329, '<g filter="url(#RB2)">', () => { [[BZ1 + .03, BZ1 - .2], [BZ0 - .03, BZ0 + .2]].forEach(([z, zi]) => fc([[DX0 + .05, .27, z], [DX1, .27, z], [DX1, .29, z], [DX0 + .05, .29, z]], '#8166a2', { op: .28, s: 'none' }));
-      fc([[DX1 + .02, .27, BZ0 + .05], [DX1 + .02, .27, BZ1 - .05], [DX1 + .02, .29, BZ1 - .05], [DX1 + .02, .29, BZ0 + .05]], '#8166a2', { op: .28, s: 'none' }); });
-    if (!mir) grp(.3305, '<g filter="url(#RB4)">', () => { [BZC - .47, BZC + .47].forEach(z => fc([[WL + .3, .462, z - .38], [WL + .72, .462, z - .38], [WL + .72, .462, z + .38], [WL + .3, .462, z + .38]], '#8166a2', { op: .2, s: 'none' })); });
-    obj(.335, () => { loftX(DX0 + .15, BZC, .3, BZ1 - BZ0 - .02, .06, [[-.006, .53], [-.012, .552], [-.004, .572], [.03, .584], [.065, .588]], M.snow);
-      if (!mir) { lnW([DX0 + .312, .5695, BZ0 + .06], [DX0 + .312, .5695, BZ1 - .06], '#d2c5e2', .006, .7); }
-      if (!mir) { ln([DX0 + .3, .587, BZ0 + .05], [DX0 + .3, .587, BZ1 - .05], '#b8a0d6', 1.6, .95); ln([DX0 + .305, .5872, BZ0 + .05], [DX0 + .305, .5872, BZ1 - .05], '#ffffff', .7, .9); } });
-    obj(.34, () => { const x0 = BXE - .52, x1 = BXE - .06, t = .05, HW = [[1.086, .345], [1.098, .43], [1.084, .49], [1.02, .553], [.956, .591], [.876, .613], [.6, .619]]; 
-      const side = (k, s) => HW.map(([h, y]) => [BZC + s * (h + k), y + (y > .5 ? k * 1.1 : 0)]), half = k => [...side(k, -1), ...side(k, 1).reverse()];
-      const O = half(0), I = half(-t).reverse(), ring = O.concat(I), at = x => ring.map(([z, y]) => [x, y, z]);
-      ringsMesh([at(x0), at(x1)], M.powder, { cap: 1 });
-      { const Ii = half(-t); for (let i = 0; i < O.length - 1; i++) if (O[i][0] > BZC || (O[i][1] > .58 && O[i + 1][1] > .58)) mf([[x0, O[i][1], O[i][0]], [x0, O[i + 1][1], O[i + 1][0]], [x0, Ii[i + 1][1], Ii[i + 1][0]], [x0, Ii[i][1], Ii[i][0]]], M.powder, { n: [-.8, .6, 0] }); } 
-      [1].forEach(sg => { const zc = BZC + sg * 1.061, ring = x => { const r = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; r.push([x, .358 + .022 * Math.sin(a), zc + .027 * Math.cos(a)]); } return r; };
-        ringsMesh([ring(x0 + .012), ring(x1 - .012)], M.powder); mf(ring(x0 + .012), M.powder, { n: [-.8, .6, 0] }); }); /* 垂边下沿的圆滚厚边（只画靠镜头这侧，靠窗那侧被床挡住） */
-      if (!mir) { for (let k = 1; k < 10; k++) { const x = x0 + k * (x1 - x0) / 10; for (let i = 0; i < O.length - 1; i++) lnW([x, O[i][1] + .001, O[i][0]], [x, O[i + 1][1] + .001, O[i + 1][0]], k % 2 ? '#ccb9e4' : '#e8ddf6', .003, .55); }
-        [x0, x1].forEach(x => { for (let i = 0; i < O.length - 1; i++) lnW([x, O[i][1] + .002, O[i][0]], [x, O[i + 1][1] + .002, O[i + 1][0]], '#ebe2f8', .005, .9); }); } });
-    if (!mir) grp(.339, '<g filter="url(#RB2.5)">', () => { [BXE - .05].forEach(x => fc([[x - .02, .569, BZ0 + .1], [x + .02, .569, BZ0 + .1], [x + .02, .569, BZ1 - .1], [x - .02, .569, BZ1 - .1]], '#8166a2', { op: .22, s: 'none' })); });
-    /* 枕头：中间鼓、四边收薄，前后两面，斜靠在靠板上；整只往镜头这边偏 24°；一道滚边 */
-    const pillow = (Cc, lean, Wd, Ht, T, m, key, pip) => obj(key, () => { const N = 8, sl = Math.sin(lean), cl = Math.cos(lean), yw = 24 * DEG, cy = Math.cos(yw), sy = Math.sin(yw), e1 = [-sy, 0, cy], e2 = [-sl * cy, cl, -sl * sy], nn = [cl * cy, sl, cl * sy];
-      [1, -1].forEach(sd => { const G = []; for (let i = 0; i <= N; i++) { G.push([]); for (let j = 0; j <= N; j++) { const s = -1 + 2 * i / N, t = -1 + 2 * j / N, a = s * Wd / 2 * (1 + .06 * t * t), b = t * Ht / 2 * (1 + .06 * s * s), th = sd * (T / 2 * Math.sqrt(Math.max(0, (1 - s * s * .9) * (1 - t * t * .9))) + .004); G[i].push([0, 1, 2].map(q => Cc[q] + e1[q] * a + e2[q] * b + nn[q] * th)); } } const c = [0, 1, 2].map(q => Cc[q] - nn[q] * sd * .3); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mf([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], m, { c }); });
-      if (pip && !mir) { const rim = []; for (let k = 0; k <= 32; k++) { const t = k / 32 * 4, s = t < 1 ? -1 + 2 * t : t < 2 ? 1 : t < 3 ? 1 - 2 * (t - 2) : -1, u = t < 1 ? -1 : t < 2 ? -1 + 2 * (t - 1) : t < 3 ? 1 : 1 - 2 * (t - 3), a = s * Wd / 2 * (1 + .06 * u * u), b = u * Ht / 2 * (1 + .06 * s * s); rim.push([0, 1, 2].map(q => Cc[q] + e1[q] * a + e2[q] * b + nn[q] * .006)); } for (let k = 0; k < 32; k++) lnW(rim[k], rim[k + 1], pip, .006, .95); } });
-    [-1, 1].forEach(sg => pillow([WL + .36, .69, BZC + sg * .47], 15 * DEG, .7, .46, .26, M.white, .35 + sg * .001, '#ded4ea'));
-    [-1, 1].forEach(sg => pillow([WL + .62, .6, BZC + sg * .36], 24 * DEG, .5, .3, .2, M.powder, .36 + sg * .001, '#eee6f9'));
-    /* 两个矮床头柜：贴左墙、比床面略低；底下缩进去一圈；两层抽屉，珍珠白圆拉手 */
-    const nsL = (zc, key) => obj(key, () => { box(WL + .1, WL + .4, 0, .05, zc - .16, zc + .16, M.slate); loftX(WL + .27, zc, .44, .46, .035, [[.01, .05], [0, .062], [0, .455], [.012, .468]], M.snow);
-      if (!mir) { const X = WL + .4925; [[.085, .255], [.275, .44]].forEach(([y0, y1]) => { [[0, '#d0c6dd', 1], [.012, '#ffffff', 1]].forEach(([e, c, w]) => { const r = [[X, y0 + e, zc - .19 + e], [X, y1 - e, zc - .19 + e], [X, y1 - e, zc + .19 - e], [X, y0 + e, zc + .19 - e]]; for (let i = 0; i < 4; i++) ln(r[i], r[(i + 1) % 4], c, w); }); sph([X + .006, (y0 + y1) / 2, zc], .014, '#f3edfa', { s: '#b9aacb', w: .5 }); sph([X + .004, (y0 + y1) / 2 + .005, zc - .005], .005, '#ffffff'); });
-        lnW([X - .002, .466, zc - .21], [X - .002, .466, zc + .21], '#ffffff', .005, .9); } });
+    /* ── 第二版重画：花冠拱形床头 / 悬浮云座床架 / 云朵厚被 / 月牙抱枕 ── */
+    if (!mir) obj(.28, () => { /* 床头墙上的椭圆拱画框：淡紫双线 */
+      const X0 = WL, X1 = WL + .04, z0 = PZ0, z1 = PZ1, y0 = PY0, y1 = PY1, zm = (z0 + z1) / 2, r = (z1 - z0) / 2;
+      for (let k = 0; k < 26; k++) { const a0 = Math.PI * k / 26, a1 = Math.PI * (k + 1) / 26; const za = zm + r * Math.cos(a0), zb = zm + r * Math.cos(a1), ya = y0 + r * .55 + r * 1.15 * Math.sin(a0), yb = y0 + r * .55 + r * 1.15 * Math.sin(a1); fc([[X1, ya, za], [X1, yb, zb], [X1, y0, zb], [X1, y0, za]], M.frame, { s: 'none' }); }
+      for (let k = 0; k < 26; k++) { const a0 = Math.PI * k / 26, a1 = Math.PI * (k + 1) / 26; const za = zm + (r - .03) * Math.cos(a0), zb = zm + (r - .03) * Math.cos(a1), ya = y0 + .03 + (r - .03) * .55 + (r - .03) * 1.15 * Math.sin(a0), yb = y0 + .03 + (r - .03) * .55 + (r - .03) * 1.15 * Math.sin(a1); fc([[X1 + .002, ya, za], [X1 + .002, yb, zb], [X1 + .002, y0 + .03, zb], [X1 + .002, y0 + .03, za]], M.white, { s: 'none' }); }
+      fc([[X1 + .004, y0 + .05, zm - r + .05], [X1 + .004, y0 + .05, zm + r - .05], [X1 + .004, y1 - .5, zm + r - .05], [X1 + .004, y1 - .5, zm - r + .05]], '#d8c8ee', { s: 'none' });
+      ln([[X1 + .006, y0 + .05, z0 + .05], [X1 + .006, y0 + .05, z1 - .05]], '#b9a4d6', .9, .7);
+    });
+    /* 床头板：整块圆拱奶油板（拱顶），边缘描一圈珠光 */
+    obj(.2995, () => {
+      loft((x) => { const p = []; const hw = .5 + .16 * Math.sin(x); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; const ca = Math.cos(a), sa = Math.sin(a); const rr = 1 + .14 * Math.abs(ca) * (1 - .4 * Math.abs(sa)); p.push([BZC + Math.cos(a) * 1.06 * rr, Math.sin(a) * .56 * rr + .56]); } return p; }, [[0, .06, WL + .30], [1, .07, WL + .265], [2, .44, WL + .19], [3, .53, WL + .15], [4, .58, WL + .12], [5, .60, WL + .115]], M.ice);
+    });
+    /* 花瓣放射纹：从床头中轴发散出的细竖条 */
+    if (!mir) obj(.3005, () => {
+      for (let k = 0; k < 15; k++) { const t = (k + .5) / 15; const z = BZ0 + t * (BZ1 - BZ0); const h = HBH - .14 - Math.abs(t - .5) * .5; ln([HBX + .005, .13, z], [HBX + .005, h, z], k % 2 ? '#d6c4ec' : '#f4edfd', .8, .65); }
+      ln([HBX + .006, HBH - .04, BZ0 + .05], [HBX + .006, HBH - .04, BZ1 - .05], '#c8b2e5', 1.3, .9);
+    });
+    /* 床座：悬浮式云座，上下都收边，四周一圈光圈 */
+    obj(.31, () => {
+      box(WL + .32, BXE - .18, .10, .07, BZ0 + .16, BZ1 - .16, M.slate);
+      /* 用 loftX 画云座 */
+      loftX((WL + .34 + BXE - .18) / 2, BZC, BXE - .18 - WL - .34, BZ1 - BZ0 - .10, .06, [[.08, .12], [.09, .17], [.10, .22], [.09, .25], [.06, .265], [.02, .27]], M.snow);
+      /* 底下一圈发光灯带 */
+      if (!mir) { [[BZ1 - .05, 1], [BZ0 + .05, -1]].forEach(([z]) => lnW([WL + .55, .115, z], [BXE - .5, .115, z], '#f7f0ff', .03, .75)); }
+      if (!mir) lnW([WL + .55, .115, BZ0 + .05], [WL + .55, .115, BZ1 - .05], '#ffffff', .025, .8);
+    });
+    /* 床垫 + 床单：软而厚的云朵面 */
+    obj(.32, () => loftX((HBX + BXE) / 2 + .01, BZC, BXE - HBX - .12, BZ1 - BZ0 - .18, .07, [[.015, .262], [.155, .284], [.18, .44], [.20, .46]], M.sheet));
+    /* 被子：圆鼓鼓的云朵被，边缘有流动的波浪 */
+    const DX0 = WL + .62, DX1 = BXE + .035;
+    obj(.33, () => {
+      const N = 28, L = [[.03, .30], [0, .33], [-.022, .40], [-.016, .49], [.02, .54], [.07, .562], [.10, .566]];
+      const lay = L.map(([r, y]) => { const p = []; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const ca = Math.cos(a), sa = Math.sin(a); const wave = 1 + .018 * Math.sin(a * 3 + .7); p.push([(DX0 + DX1) / 2 + (DX1 - DX0) / 2 * r * ca * wave, y + .012 * Math.sin(a * 2 + .3) * (1 - r), BZC + (BZ1 - BZ0) / 2 * sa * (1 - r * .05) * wave]); } return p; });
+      for (let k = 0; k < lay.length - 1; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N; mf([lay[k][i], lay[k][j], lay[k + 1][j], lay[k + 1][i]], M.white); }
+      mf(lay[lay.length - 1], M.white, { n: [0, 1, 0] });
+      if (!mir && !NOIR()) { const R = rnd(77); for (let i = 0; i < 8; i++) { const x = DX0 + .5 + R() * (DX1 - DX0 - .8), z = BZ0 + .35 + R() * (BZ1 - BZ0 - .7); lnW([x, .567, z], [x + .1 + R() * .1, .567, z + (R() - .5) * .2], '#d8cce9', .004, .6); } }
+    });
+    /* 被子翻折边：一道丝带横压过去 */
+    obj(.335, () => {
+      const x0 = DX0 + .18, x1 = DX0 + .52, w = BZ1 - BZ0 - .1;
+      loftX((x0 + x1) / 2, BZC, x1 - x0, w, .06, [[.04, .53], [.03, .555], [.035, .578], [.05, .59], [.09, .594]], M.snow);
+      if (!mir) { lnW([x0 + .03, .592, BZ0 + .07], [x0 + .03, .592, BZ1 - .07], '#c4aee2', .007, .85); lnW([x1 - .03, .592, BZ0 + .07], [x1 - .03, .592, BZ1 - .07], '#ffffff', .006, .95); }
+    });
+    /* 枕头：月牙形（改成弯月抱枕）——用一个圆润的梭形 */
+    const moonPillow = (Cc, Wd, Ht, T, m, key, seed) => obj(key, () => {
+      const N = 10, G = [];
+      for (let sd = -1; sd <= 1; sd += 2) { const gg = []; for (let i = 0; i <= N; i++) { gg.push([]); for (let j = 0; j <= N; j++) { const s = -1 + 2 * i / N, t = -1 + 2 * j / N; const bend = s * s * .35; const a = s * Wd / 2; const b = t * Ht / 2 * (1 + .25 * s * s) * (1 - .35 * Math.abs(s) * (1 - .5 * t * t)); const th = sd * Math.sqrt(Math.max(0, (1 - s * s * .92) * (1 - t * t * .92))) * T / 2; gg[i].push([Cc[0] + .05 * (s * s) + th * .5, Cc[1] + b + .02 * s * s * 3, Cc[2] + a * 1.0 + th]); } } G.push(gg); }
+      for (let k = 0; k < 2; k++) { const gg = G[k]; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mf([gg[i][j], gg[i + 1][j], gg[i + 1][j + 1], gg[i][j + 1]], m); }
+      if (!mir && seed) { const rim = []; for (let k = 0; k <= 40; k++) { const tt = k / 40 * 4; const s = tt < 1 ? -1 + 2 * tt : tt < 2 ? 1 : tt < 3 ? 1 - 2 * (tt - 2) : -1, u = tt < 1 ? -1 : tt < 2 ? -1 + 2 * (tt - 1) : tt < 3 ? 1 : 1 - 2 * (tt - 3); const a = s * Wd / 2, b = u * Ht / 2 * (1 + .25 * s * s); rim.push([Cc[0] + .05 * s * s, Cc[1] + b + .02 * s * s * 3, Cc[2] + a]); } for (let k = 0; k < 40; k++) lnW(rim[k], rim[k + 1], '#e2d6f2', .006, .9); }
+    });
+    [-1, 1].forEach(sg => moonPillow([WL + .40, .70, BZC + sg * .47], .72, .46, .24, M.white, .35 + sg * .001, 1));
+    [-1, 1].forEach(sg => moonPillow([WL + .64, .60, BZC + sg * .34], .5, .3, .2, M.powder, .36 + sg * .001, 1));
+    /* 两个矮床头柜：改成圆润的蘑菇台柱+圆顶灯 */
+    const nsL = (zc, key) => obj(key, () => {
+      lathe(WL + .28, zc, [[0, .05], [.16, .07], [.19, .12], [.17, .16], [.10, .17]], M.slate, 16);
+      lathe(WL + .28, zc, [[.20, .20], [.22, .26], [.23, .39], [.24, .44], [.20, .47], [.14, .48], [.02, .485]], M.snow, 18);
+      if (!mir) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = WL + .28 + .22 * Math.cos(a), z = zc + .22 * Math.sin(a); sph([x, .40, z], .006, '#f6effe'); } }
+      /* 台灯光晕 */
+      if (!mir) { sph([WL + .30, .60, zc], .035, '#fff6ff', { op: .8 }); }
+    });
     nsL(BZ0 - .3, .2); nsL(BZ1 + .3, 2.6);
     }
 
