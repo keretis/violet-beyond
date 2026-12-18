@@ -42885,7 +42885,7 @@ const RMX = (() => {
   /* KT[部件]＝[亮度上限, 曲线]；'wall' 两侧墙、'ceil' 天花板、'rug' 地毯。上限低＝这件东西整体沉在暗里 */
   const KRAMP = [[2, 4, 9], [5, 8, 17], [10, 16, 31], [20, 31, 55], [42, 61, 98], [92, 118, 168], [168, 192, 232], [232, 241, 255]], KCOL = new Map();
   const KRAMP_P = [[2, 3, 7], [4, 6, 13], [7, 10, 21], [11, 16, 33], [18, 26, 51], [34, 47, 86], [104, 128, 184], [196, 212, 246]];  
-  const KT = { piano: [.86, 2], chand: [1, 1.9], win: [.6, 2.4], box: [.42, 2.4], bed: [.62, 2.5], rock: [.78, 2.3], tray: [.75, 2.2], flr: [.7, 2.2], desk: [.75, 2.3], nook: [.7, 2.3], wall: [.4, 2.2], wallR: [.44, 2.2], ceil: [.4, 2.2], rug: [.34, 2.4] };
+  const KT = { piano: [.86, 2], chand: [1, 1.9], win: [.6, 2.4], box: [.42, 2.4], bed: [.62, 2.5], rock: [.78, 2.3], tray: [.75, 2.2], flr: [.7, 2.2], desk: [.75, 2.3], nook: [.7, 2.3], corrL: [.66, 2.5], wall: [.4, 2.2], wallR: [.44, 2.2], ceil: [.4, 2.2], rug: [.34, 2.4] };
   const KKEEP = new Set([...KCH, ...KCV, ...KCG, '#c786f4', '#a568e0', '#a882ef', '#b682f3']);
   
   const KL = { wallR: { '#f1e6ff': '#3b1a5b', '#efe4ff': '#411f63', '#e9dafd': '#b881e4' }, wall: { '#e9dafd': '#b881e4' }, ceil: { '#f0e4ff': '#c38eed' } };
@@ -43027,6 +43027,37 @@ const RMX = (() => {
     });
     nsL(BZ0 - .3, .2); nsL(BZ1 + .3, 2.6);
     }
+
+    /* ③ 床头：墙上相框串 + 置物小架 */
+    if (!mir) obj(.275, () => { /* 三只细框小相框，一条弧线挂过去 */
+      const FX = WL + .035, FZ = PZ1 + .42, w = .27, h = .33, AG = [-1.02, 0, 1.02], TILT = [-.075, .03, .085];
+      AG.forEach((zz, i) => {
+        const zc = FZ + zz, a = TILT[i], ca = Math.cos(a), sa = Math.sin(a), yc = 2.02 + (i === 1 ? .09 : 0);
+        const q = (dx, dy) => [FX, yc + dx * sa + dy * ca, zc + dx * ca - dy * sa];
+        fc([q(-w/2, -h/2), q(w/2, -h/2), q(w/2, h/2), q(-w/2, h/2)], '#b9a4d6', { s: 'none' });
+        fc([q(-w/2+.026, -h/2+.026), q(w/2-.026, -h/2+.026), q(w/2-.026, h/2-.026), q(-w/2+.026, h/2-.026)], ['#efe7fa', '#dccdf0', '#e9ddf7'][i], { s: 'none' });
+        fc([q(-w/2+.07, -h/2+.10), q(w/2-.075, -h/2+.075), q(w/2-.07, h/2-.085), q(-w/2+.075, h/2-.10)], ['#cbb8e4', '#d9c8ee', '#c2aede'][i], { op: .8, s: 'none' });
+        if (i === 1) { const sun = []; for (let k = 0; k < 14; k++) { const t = k / 14 * Math.PI * 2; sun.push(q(.045 * Math.cos(t), .045 * Math.sin(t))); } fc(sun, '#f6efff', { s: 'none' }); }
+        ln(q(-w/2+.026, h/2-.026), q(w/2-.026, h/2-.026), '#ffffff', 1.1, .9);
+      });
+      /* 挂绳 + 中间那颗钉 */
+      ln([FX, 2.36, FZ - .3], [FX, 2.36, FZ + .3], '#c9b7e2', .8, .7);
+      ln([FX, 2.36, FZ], [FX, 2.30, FZ - .16], '#c9b7e2', .7, .6); ln([FX, 2.36, FZ], [FX, 2.30, FZ + .16], '#c9b7e2', .7, .6);
+      sph([FX, 2.36, FZ], .012, '#ffffff', { op: .9 });
+    });
+    obj(.30, () => { /* 置物小架：两块薄板、一个小罐、一盆垂下来的绿 */
+      const SY = 1.54, SX0 = WL + .16, SX1 = WL + .50, SZ0 = BZ0 - .12, SZ1 = BZ0 - .82;
+      box(SX0, SX1, SY, SY + .028, SZ1, SZ0, M.snow);
+      box(SX0 + .02, SX1 - .02, SY - .05, SY - .012, SZ1 + .1, SZ0 - .1, M.slate);
+      if (!mir) { [[SZ1 + .06], [SZ0 - .06]].forEach(([zz]) => { lnW([SX0 + .05, SY + .03, zz], [SX1 - .05, SY + .03, zz], '#ffffff', .006, .8); }); }
+      /* 小罐 */ lathe(SX0 + .12, SZ0 - .3, [[.02, SY + .03], [.055, SY + .03], [.06, SY + .10], [.045, SY + .15], [.045, SY + .17], [.02, SY + .17]], M.powder, 16);
+      /* 小盆栽 */ {
+        const px = SX0 + .17, pz = SZ0 - .58;
+        lathe(px, pz, [[.02, SY + .02], [.05, SY + .04], [.06, SY + .10], [.05, SY + .13]], M.powder, 14);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, r = .05 + .02 * (k % 2); sph([px + r * Math.cos(a) * .5, SY + .19 + .03 * (k % 3), pz + r * Math.sin(a) * .5], .022, ['#c9b6e4', '#dbc9f1', '#b8a2dc'][k % 3]); }
+      }
+      sph([SX0 + .33, SY + .05, SZ0 - .18], .035, '#ffffff', { op: .55 });
+    });
 
     
     PART = 'tray';
@@ -43173,6 +43204,46 @@ const RMX = (() => {
     }
 
     
+    /* ══ 走廊墙面挂件（留言板 / 便签 / 串灯）：挂在左墙，床那页 ══ */
+    if (cX === ROOM.PG[0]) {
+      PART = 'corrL';
+      if (!mir) {
+        obj(1.30, () => { /* 穿衣镜：细木框落地斜靠墙；一条换鞋长凳 */
+          const MX = WL + .10, MZ = BZ1 + 2.55, MW = .34, MH = 1.62;
+          box(MX, MX + .05, .02, MH, MZ - MW / 2, MZ + MW / 2, M.frame);
+          fc([[MX + .052, .08, MZ - MW / 2 + .05], [MX + .052, .08, MZ + MW / 2 - .05], [MX + .052, MH - .06, MZ + MW / 2 - .05], [MX + .052, MH - .06, MZ - MW / 2 + .05]], '#e6dbf3', { s: 'none' });
+          fc([[MX + .053, .12, MZ - MW / 2 + .09], [MX + .053, .12, MZ + MW / 2 - .09], [MX + .053, MH - .18, MZ + MW / 2 - .09], [MX + .053, MH - .18, MZ - MW / 2 + .09]], '#f7f2fd', { s: 'none', op: .85 });
+          ln([MX + .054, .3, MZ - .04], [MX + .054, 1.15, MZ + .03], '#ffffff', 6, .5);
+          const SX0 = WL + .18, SX1 = WL + .62, SZ0 = BZ1 + 2.0, SZ1 = BZ1 + 2.35, SY = .42;
+          box(SX0, SX1, SY, SY + .045, SZ0, SZ1, M.snow);
+          box(SX0 + .02, SX1 - .02, SY + .045, SY + .075, SZ0 + .02, SZ1 - .02, M.powder);
+          [[SX0 + .04, SZ0 + .04], [SX0 + .04, SZ1 - .04], [SX1 - .04, SZ0 + .04], [SX1 - .04, SZ1 - .04]].forEach(([bx, bz]) => { box(bx - .018, bx + .018, 0, SY, bz - .018, bz + .018, M.slate); });
+        });
+        obj(1.40, () => { /* 留言板：木框 + 软木面 + 一墙便签 */
+          const X0 = WL + .02, ZH0 = BZ1 + .22, ZH1 = BZ1 + 1.46, Y0 = 1.18, Y1 = 1.92;
+          box(X0, X0 + .035, Y0, Y1, ZH0, ZH1, M.frame);
+          fc([[X0 + .04, Y0 + .04, ZH0 + .04], [X0 + .04, Y0 + .04, ZH1 - .04], [X0 + .04, Y1 - .04, ZH1 - .04], [X0 + .04, Y1 - .04, ZH0 + .04]], '#dccbe8', { s: 'none' });
+          const R = rnd(929), P = ['#f6e7c9', '#f2d9e6', '#e2d6f4', '#fdf3d8', '#d8e6f2'];
+          for (let k = 0; k < 7; k++) {
+            const cz = ZH0 + .14 + (ZH1 - ZH0 - .28) * (k % 4) / 3 + (k > 3 ? .05 : 0), cy = Y0 + .13 + .25 * Math.floor(k / 4) + R() * .03, w = .13 + R() * .03, h = .11 + R() * .03;
+            fc([[X0 + .05, cy, cz], [X0 + .05, cy, cz + w], [X0 + .05, cy + h, cz + w], [X0 + .05, cy + h, cz]], P[k % 5], { s: 'none' });
+            if (!mir) ln([X0 + .052, cy + h - .03, cz + .02], [X0 + .052, cy + h - .03, cz + w - .02], '#b39ccc', .7, .7);
+          }
+        });
+        obj(BZ1 + 1.05, () => { /* 藤编收纳篮：靠墙落地，里头卷着两张毯子 */
+          const BX = WL + .34, BZ = BZ1 + 1.30, BR = .185, BH = .30;
+          lathe(BX, BZ, [[0, BH], [.04, BH - .005], [BR * .86, BH - .03], [BR, BH - .12], [BR * .97, .07], [BR * .9, 0]], '#c3a97e', 22, .85);
+          for (let k = 0; k < 5; k++) { const y = .05 + k * .058; lathe(BX, BZ, [[BR * (.96 + .02 * Math.sin(k)), y], [BR * (.96 + .02 * Math.sin(k)), y + .008]], '#a98d63', 22); }
+          lathe(BX, BZ, [[BR * .82, BH - .04], [BR * .84, BH - .06]], '#e7dcc4', 20);
+          lathe(BX + .03, BZ + .02, [[.05, BH], [.055, BH + .07], [.03, BH + .11], [0, BH + .12]], '#efe4f4', 14);
+          lathe(BX - .05, BZ - .03, [[.045, BH], [.05, BH + .05], [.03, BH + .09], [0, BH + .1]], '#f6f1fb', 14);
+        });
+        obj(1.41, () => { /* 留言板上方一串暖白小灯 */
+          for (let k = 0; k < 10; k++) { const t = k / 9, zz = BZ1 - .1 + t * 1.9, yy = 2.30 + .04 * Math.sin(t * 3.14); sph([WL + .06, yy, zz], .016, '#fff4ff', { op: .95 }); }
+        });
+      }
+    }
+
     PART = 'piano';
     if (ROOM.R3 === 'piano' && cX === ROOM.PG[2]) {
       KPN = NOIR() ? 1 : 0;
@@ -43375,7 +43446,7 @@ const RMX = (() => {
     return PC0.m[refX] || (PC0.m[refX] = { a: paint(refX, false), b: paint(refX, true) });
   }
   /* 每件家具在地上的前后范围（离窗的 z）：倒影从后沿开始，到前沿以下渐隐 */
-  const RNG_Z = { win: [0, 0], bed: [BZ0 - .5, BZ1 + .5], rock: [1.3, 2.7], piano: [1.55, 3.4], desk: [1.4, 2.7], chand: [2.3, 2.3] };
+  const RNG_Z = { win: [0, 0], bed: [BZ0 - .5, BZ1 + .5], corrL: [BZ1 - .1, BZ1 + 1.6], rock: [1.3, 2.7], piano: [1.55, 3.4], desk: [1.4, 2.7], chand: [2.3, 2.3] };
   /* 地毯在屏幕上的轮廓（倒影遮掉这一块：地毯不反光） */
   function rugHoles(cam) {
     const P = (x, z) => cam.P(x, 0, D - z), q = [[GX0, GZ0], [GX1, GZ0], [GX1, GZ1 + .05], [GX0, GZ1 + .05]].map(([x, z]) => P(x, z)), e = [];
@@ -43565,6 +43636,24 @@ const RMX = (() => {
       if (NT) sv.add(el(1.02, TK * .5, ` fill="#8166a0" opacity=".2"`));
       return { svg: sv.svg(x0, y0, w, h) };
     }
+    /* ── 走廊长条毯（床那页，铺在床脚到留言板这段地上） ── */
+    if (kind === 'c') {
+      const [ax, ay] = fp(ROOM.PG[0] + 1.35, BZ1 + 1.7), [bx, by] = fp(ROOM.PG[0] + 1.35, BZ0 - .55);
+      const x0c = Math.min(ax, bx), x1c = Math.max(ax, bx), y0c = Math.min(ay, by), y1c = Math.max(ay, by), wc = x1c - x0c, hc = y1c - y0c, TKc = .05 * U, fwc = sv.u('wc'), flc = sv.u('wc');
+      const rrc = (dy) => `M${F(x0c + 3)} ${F(y0c + dy)}H${F(x1c - 3)}Q${F(x1c)} ${F(y0c + dy)} ${F(x1c)} ${F(y0c + dy + 3)}V${F(y1c + dy - 3)}Q${F(x1c)} ${F(y1c + dy)} ${F(x1c - 3)} ${F(y1c + dy)}H${F(x0c + 3)}Q${F(x0c)} ${F(y1c + dy)} ${F(x0c)} ${F(y1c + dy - 3)}V${F(y0c + dy + 3)}Q${F(x0c)} ${F(y0c + dy)} ${F(x0c + 3)} ${F(y0c + dy)}Z`;
+      sv.defs.push(`<filter id="${fwc}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".5 .62" numOctaves="2" seed="41"/><feDiffuseLighting surfaceScale="1.6" diffuseConstant="1.05" lighting-color="#ffffff"><feDistantLight azimuth="270" elevation="38"/></feDiffuseLighting><feColorMatrix type="matrix" values="0 0 0 0 .5  0 0 0 0 .58  0 0 0 0 .72  -1.1 0 0 0 .95"/></filter>`);
+      sv.defs.push(`<filter id="${flc}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".5 .62" numOctaves="2" seed="41"/><feDiffuseLighting surfaceScale="1.6" diffuseConstant="1.05" lighting-color="#ffffff"><feDistantLight azimuth="270" elevation="38"/></feDiffuseLighting><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.2 0 0 0 -1.9"/></filter>`);
+      sv.add(`<path d="${rrc(TKc * .7)}" fill="#9178b0" opacity=".28" filter="${sv.blur(5)}"/>`);
+      sv.add(`<path d="${rrc(TKc)}" fill="${sv.lin(0, y1c, 0, y1c + TKc, [[0, '#ddd3ec'], [1, '#c6b8dc']])}" filter="${sv.blur(.7)}"/>`);
+      sv.add(`<path d="${rrc(0)}" fill="${sv.lin(x0c, y0c, x0c, y1c, [[0, '#f6f1fc'], [.5, '#ece3f8'], [1, '#e2d7f2']])}"/>`);
+      const cpc = sv.clip(rrc(0));
+      let stc = ''; for (let k = -40; k < 80; k++) { stc += `<path d="M${F(x0c + k * .16 * U)} ${F(y0c)}l${F(hc)} ${F(hc)}M${F(x0c + k * .16 * U)} ${F(y1c)}l${F(hc)} ${F(-hc)}" stroke="#dfd4ef" stroke-width="1.1"/>`; }
+      sv.add(`<g clip-path="${cpc}" filter="${sv.blur(.35)}">${stc}</g>`);
+      sv.add(`<path d="${rrc(0)}" fill="none" stroke="#d2c6e0" stroke-width="1.2"/>`);
+      sv.add(`<path d="M${F(x0c + 4)} ${F(y0c + 1.3)}H${F(x1c - 4)}" stroke="#ffffff" stroke-width="1.4" stroke-opacity=".9"/>`);
+      return { svg: sv.svg(x0c - 10, y0c - 10, wc + 20, hc + TKc + 20) };
+    }
+
     
     const NT = V.theme === 'N', [ax, ay] = fp(GX0, GZ0), [bx, by] = fp(GX1, GZ1), x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by), w = x1 - x0, h = y1 - y0, TK = .05 * U, fw = sv.u('w'), fl = sv.u('w'), R = rnd(613);
     const turb = `<feTurbulence type="fractalNoise" baseFrequency=".5 .62" numOctaves="2" seed="17"/><feDiffuseLighting surfaceScale="1.8" diffuseConstant="1.05" lighting-color="#ffffff"><feDistantLight azimuth="270" elevation="38"/></feDiffuseLighting>`;
@@ -43589,7 +43678,8 @@ const RMX = (() => {
     if (!box) { box = document.createElement('div'); box.id = 'frug'; p.insertBefore(box, fv); }
     if (LITE) { box.innerHTML = ''; return; } /* v484-p 坐在琴前：两块地毯都在画面外，不画 */
     const NT = V.theme === 'N', nt = s => NT ? night(s, 0, 'rug') : s;
-    box.innerHTML = ['b', 'o'].map(k => `<div class="rg">${nt(rugSVG(k).svg)}</div>`).join('');
+    const near0 = Math.abs(V.camX - ROOM.PG[0]) < 1.4;
+    box.innerHTML = ['b', 'o'].concat(near0 ? ['c'] : []).map(k => `<div class="rg">${nt(rugSVG(k).svg)}</div>`).join('');
     box.querySelectorAll('.rg').forEach(d => bakeEl(d, 2.5));
   }
   function floorFx() {
@@ -44000,6 +44090,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
       { id: 'rcur', Zr: D - ROOM.CZ, home: 0, screen: true, html: curtHTML },
       pc('rnook', 'nook', P[2], [XR - .1, XN + .1], .2, 1.3),
       pc('rbed', 'bed', P[0], [WL - .1, WL + 2.9], 0, 3.4),
+      pc('rcorr', 'corrL', P[0], [WL - .1, WL + .2], .9, 5.6),
       Object.assign(pc('rflr', 'flr', P[1], [FLX - .55, FLX + .55], FLZ - .4, FLZ + .4, () => ROOM.tray), { kh: 2 }), /* v484-p 地毯上这一堆：按 2 倍存，不然花瓣糊成一团 */
       pc('rrock', 'rock', P[1], [-1.4, 1.4], 1.1, 2.9),
       Object.assign(pc('rtray', 'tray', P[1], [TRX - .55, TRX + .55], 1.1, 2.9), { kh: 2 }), /* v484-p 小早餐托盘在茶几上：压在摇椅这一层上面，视差也和它同一档，滑动时不在桌面上溜 */
