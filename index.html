@@ -44192,7 +44192,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     if (OPT.seat) { /* v484-p 坐在琴前：只有钢琴这一个站点，焦距、地平线、站位由宿主按屏幕算好给进来 */
       const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, q = OPT.seat.cam(W, H); ROOM.T = 0;
       V.w = W; V.h = H; V.yh = q.yh; V.f = q.f; V.d = q.d; V.mode = 'far'; V.port = true; V.cx = W / 2; V.dpr = Math.min(2, window.devicePixelRatio || 1); LZN = RZN = .8 - V.d;
-      STOPS = [ROOM.PG[2]]; V.single = false; V.rest = null; V.farN = false; RT.classList.toggle('rdawn', V.theme === 'L' && V.wx === 'dawn'); return; }
+      STOPS = [ROOM.PG[2]]; V.single = false; V.rest = null; V.farN = false; RT.classList.toggle('rdawn', V.theme === 'L' && V.wx === 'dawn'); RT.classList.toggle('r3desk', ROOM.R3 === 'desk'); RT.classList.toggle('r3gaming', ROOM.R3 === 'gaming'); try { var _pp2 = (typeof r3El === 'function' ? r3El('gd-panel') : document.getElementById('gd-panel')); if (_pp2) _pp2.classList.toggle('r3gaming', ROOM.R3 === 'gaming'); if (ROOM.R3 === 'gaming' && typeof r3PanelInit === 'function') r3PanelInit(); } catch (e) { } return; }
     const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, T = ROOM.T = Math.max(0, Math.round(parseFloat(getComputedStyle(RT).getPropertyValue('--gd-top')) || 58)), Hv = Math.max(240, H - T), yh = T + YH_FAR * Hv;
     V.w = W; V.h = H; V.yh = yh; V.f = Math.min(Math.max(.6 * Hv, (Hv - YH_FAR * Hv) / Math.tan(VCAP)), (yh - T - 6) / ((4.62 - V.E) / (D - CZ0))); V.d = 0; V.mode = 'far'; V.port = true; V.cx = W / 2; V.dpr = Math.min(2, window.devicePixelRatio || 1);
     LZN = RZN = .8 - V.d;
