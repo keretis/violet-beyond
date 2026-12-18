@@ -44027,7 +44027,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
   ];
   
   const SLOT_R3D = [[5.02, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.2, 'r', 0, .92], [5.47, .93, 1.5, 'r', 0, .7]];
-  const PAGES_R = [['curtain', 'tocloister', 'mist'], [], ['swap3', 'score', 'notes']];
+  const PAGES_R = [['curtain', 'tocloister', 'mist'], ['lamp'], ['swap3', 'score', 'notes']];
   let SLR = null, SLD = null;
   function slots() {
     const mk = pg => pg.map(([X, Y, z, side, sp, ks]) => ({ X, Y, Z: D - z, side, sp: !!sp, ks }));
