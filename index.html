@@ -44085,7 +44085,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     sv.add(`<rect x="-140" y="-90" width="${F(W + 280)}" height="${F(H + 180)}" fill="${sv.rad(V.cx, V.yh, Math.hypot(W, H) * .62, [[0, q.d, 0], [.62, q.d, 0], [1, q.d, q.v * .7]])}"/>`);
   }
   /* ── 猫：蹲在茶几右前方的空地上。会眨眼、会甩尾巴（Canvas 逐帧画，不用 CSS 动画） ── */
-  const RCX = 4.3, RCZ = 2.9; /* 猫蹲的位置（世界 x / z） */
+  const RCX = 1.05, RCZ = 2.9; /* 猫蹲的位置（世界 x / z）；v686-p 4.3 在第二页视口右外侧（x≈706>390），挪到摇椅右手边的地上，才看得见 */
   const RCAT = { cv: null, x: null, on: 0, bad: 0, t0: 0, k: 1, ox: 0, oy: 0, w: 0, h: 0, ax: 0, ay: 0, px: 120 };
   function rcatHTML(cam) {
     const a = cam.P(RCX - .6, 0, RCZ)[0], b = cam.P(RCX + .6, 0, RCZ)[0];
@@ -44150,8 +44150,10 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     /* 胸口浅色 */
     x.fillStyle = FUR2; x.beginPath(); x.ellipse(u(-.02), v(.17), s * .085, s * .13, 0, 0, 6.2832); x.fill();
     /* 前腿 */
-    x.fillStyle = FUR; x.beginPath(); x.roundRect(u(-.07), v(.16), s * .06, s * .16, s * .03); x.fill();
-    x.beginPath(); x.roundRect(u(.01), v(.16), s * .06, s * .16, s * .03); x.fill();
+    x.fillStyle = FUR;
+    const leg = (lx, ly, lw, lh, lr) => { x.beginPath(); if (x.roundRect) x.roundRect(lx, ly, lw, lh, lr); else x.fillRect(lx, ly, lw, lh); x.fill(); }; /* v686-p 老 WebView 没 roundRect，别一抛错猫就整个没了 */
+    leg(u(-.07), v(.16), s * .06, s * .16, s * .03);
+    leg(u(.01), v(.16), s * .06, s * .16, s * .03);
     /* 头 */
     const hy = .45 + br;
     x.fillStyle = FUR; x.beginPath(); x.arc(u(-.02), v(hy), s * .155, 0, 6.2832); x.fill();
