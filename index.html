@@ -40151,6 +40151,7 @@ function wxHTML() { const p = wxNow().precip; return p && WXP[p] ? WXP[p]() : ''
 
 const FLOOR = { X0: -5.8, X1: 12.6, Z0: -1.6, Z1: 4.82, S: 1.2 };
 function marbleGen(ppm, done) {
+  if (GDAPI.dead) return;
   const { X0, X1, Z0, Z1, S } = FLOOR;
   const w = Math.round((X1 - X0) * ppm), h = Math.round((Z1 - Z0) * ppm);
   const G = 6, gw = Math.ceil(w / G) + 2, gh = Math.ceil(h / G) + 2;
@@ -40201,6 +40202,7 @@ function marbleGen(ppm, done) {
   let j = 0;
   const step = () => {
     const t0 = performance.now();
+    if (GDAPI.dead) return;
     while (j < h && performance.now() - t0 < 14) row(j++);
     if (j < h) setTimeout(step, 0);
     else { xL.putImageData(iL, 0, 0); xN.putImageData(iN, 0, 0); xK.putImageData(iK, 0, 0); done({ L: cvL, N: cvN, K: cvK, w, h, ppm }); }
@@ -43388,13 +43390,22 @@ const RMX = (() => {
       const GX0 = DKX - .95, DX0 = DKX - .95, GZ0 = DKZ - DKD / 2, GZ1 = DKZ + DKD / 2, GTY0 = .7, GTY1 = .76, TY0 = .7, TY1 = .76;
       const GM = { big: ['#6a5b8c', '#b7a6d6'], dark: ['#4a3d66', '#7d6b9e'], rgbA: ['#b26ad8', '#f4d3ff'], rgbB: ['#5ab6e0', '#d6f4ff'], scr: ['#3f3560', '#8a78ba'] };
       const GY = .76, GTOP = GY + .05;
-      /* ── 桌子：沿用书桌同款板面 ── */
-      { const r0 = .12, TO = [[DX0 + .95, DKZ - DKD / 2], [DX0 + .95, DKZ + DKD / 2]]; const XA2 = DKX - .95 + .72;
-        for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 + Math.PI / 2 * k / 6; TO.push([XA2 + r0 + r0 * Math.cos(a), GZ1 - r0 + r0 * Math.sin(a)]); }
-        slab(TO, TY0, TY1, M.snow); }
-      /* 桌腿（四条银腿） */
-      obj(DKZ + 1.06, () => { [[GX0 + .12, GZ0 + .14], [DKX + .76, GZ0 + .14], [GX0 + .12, GZ1 - .14], [DKX + .76, GZ1 - .14]].forEach(([x, z]) => { lathe(x, z, [[.016, 0], [.019, GTY0 - .02], [.028, GTY0]], M.silver, 8); });
-        lnW([GX0 + .08, GTY1 + .002, GZ0 + .08], [DKX + .8, GTY1 + .002, GZ0 + .08], '#ffffff', .008, .6); });
+      /* 机箱落在桌子右侧。板面要和银腿分别交给 obj 排序，否则下一组会清空尚未绘制的面。 */
+      obj(DKZ - .54, () => {
+        for (const x of [DKX-.89,DKX+.20]) for (const z of [GZ0+.09,GZ1-.09]) {
+          lathe(x,z,[[.033,0],[.024,.035],[.018,.58],[.032,GTY0]],M.silver,10);
+        }
+      });
+      obj(DKZ - .50, () => {
+        slab([[GX0,GZ0],[DKX+.28,GZ0],[DKX+.28,GZ1-.04],[DKX+.24,GZ1],[GX0+.05,GZ1],[GX0,GZ1-.05]],GTY0,GTY1,M.snow);
+      });
+      obj(DKZ - .46, () => {
+        const tile=(x,z,w,d,h,c)=>fc([[DKX+x,h,DKZ+z],[DKX+x+w,h,DKZ+z],[DKX+x+w,h,DKZ+z+d],[DKX+x,h,DKZ+z+d]],c,{s:'none'});
+        tile(-.71,.09,.85,.27,.766,'#8b7ca9');
+        tile(-.67,.115,.56,.20,.775,'#4f486f');
+        for(let i=0;i<12;i++)for(let j=0;j<4;j++) tile(-.65+i*.044,.135+j*.045,.037,.034,.79,j%2?'#dfd7ef':'#bcb0d6');
+        lathe(DKX+.015,DKZ+.205,[[.052,.77],[.05,.79],[.034,.807],[.009,.81]],M.snow,12);
+      });
       /* ── 侧透机箱（右侧，落地）── */
       const RCX = DKX + .52, RCZ = DKZ - .1, RW = .46, RD = .78, RH = .92;
       obj(RCZ + .4, () => {
@@ -43407,12 +43418,12 @@ const RMX = (() => {
         lnW([RCX - RW / 2 + .03, .02 + RH + .002, RCZ + RD / 2 - .03], [RCX + RW / 2 - .03, .02 + RH + .002, RCZ + RD / 2 - .03], GM.rgbA[1], .008, .9);
       });
       /* 玻璃里的三把环形风扇（竖着排）+ 主板光 */
-      obj(RCZ + .39, () => {
+      obj(RCZ + .42, () => {
         for (let k = 0; k < 3; k++) {
           const fy = .2 + k * .26;
-          const q = toC([RCX - .02, fy, RCZ + RD / 2 + .004]);
+          const q = toC(XF([RCX - .02, fy, RCZ + RD / 2 + .004]));
           if (q[2] < .2) continue;
-          const p = pr(q), rr = Math.max(1.5, .085 * f / q[2]);
+          const p = pr(q), rr = Math.max(1.5, .087 * f / q[2]);
           const ccol = k % 2 ? GM.rgbB : GM.rgbA;
           cur.push({ d: q[2] - .02, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .92)}" fill="none" stroke="${ccol[1]}" stroke-width="${N1(rr * .26)}" stroke-opacity=".85"/>` });
           cur.push({ d: q[2] - .01, s: `<circle cx="${N1(p[0])}" cy="${N1(p[1])}" r="${N1(rr * .74)}" fill="${ccol[0]}" fill-opacity=".30"/>` });
@@ -43428,16 +43439,39 @@ const RMX = (() => {
         mf(A.map(p => [p[0], p[1], p[2] + .003]), GM.scr, { c: [DKX - .33, SCY, SCZ + .4], n: [0, 0, 1], op: .35, s: 'none' });
         const B = [[DKX + .06, SCY - .10, SCZ + .02], [DKX + .06, SCY + .30, SCZ + .02], [DKX + .42, SCY + .32, SCZ + .06], [DKX + .42, SCY - .08, SCZ + .06]];
         mf(B, GM.scr, { c: [DKX + .24, SCY + .1, SCZ + .5], n: [0, 0, 1], s: '#cfc0ee', w: .5, so: .5 });
-        ln0([DKX - .33, SCY - .20, SCZ], [DKX - .33, GY, SCZ], '#9b8bbd', 2.4);
-        ln0([DKX + .24, SCY - .08, SCZ + .04], [DKX + .24, GY, SCZ + .04], '#9b8bbd', 2);
-        ln0([DKX - .56, GY, SCZ], [DKX - .10, GY, SCZ], '#b3a3d2', 2.2);
-        ln0([DKX + .08, GY, SCZ + .04], [DKX + .40, GY, SCZ + .04], '#b3a3d2', 2);
+        ln([DKX - .33, SCY - .20, SCZ], [DKX - .33, GY, SCZ], '#9b8bbd', 2.4);
+        ln([DKX + .24, SCY - .08, SCZ + .04], [DKX + .24, GY, SCZ + .04], '#9b8bbd', 2);
+        ln([DKX - .56, GY, SCZ], [DKX - .10, GY, SCZ], '#b3a3d2', 2.2);
+        ln([DKX + .08, GY, SCZ + .04], [DKX + .40, GY, SCZ + .04], '#b3a3d2', 2);
         GLOW.push([DKX - .33, SCY, SCZ, .34]); GLOW.push([DKX + .24, SCY + .1, SCZ + .04, .22]);
+      });
+      /* 双屏上的月相和星点随房间的日夜亮灭，使用同一组投影和镜面。 */
+      obj(SCZ + .23, () => {
+        const night=V.theme==='N';
+        const P=(x,y,d=0)=>[DKX+x,SCY+y,SCZ+d];
+        const strip=(a,b,c,e,z,col,w=1)=>ln(P(a,b,z),P(c,e,z),col,w,.88);
+        for (let j=0;j<17;j++){
+          const t=j/17, x=-.58+.497*t;
+          const low=-.195+.02*t, high=.206+.02*t;
+          fc([P(x,low,.008),P(x+.032,low,.008),P(x+.032,high,.008),P(x,high,.008)],
+            'hsl('+(254+23*t)+' 38% '+((night?24:48)+t*17)+'%)',{s:'none'});
+        }
+        const moon=pr(toC(XF(P(-.34,.05,.022))));
+        const u=f/(DC-SCZ)/10;
+        cur.push({d:0,s:'<circle cx="'+N1(moon[0])+'" cy="'+N1(moon[1])+'" r="'+N1(u*.75)+'" fill="#fff6ee"/><circle cx="'+N1(moon[0]+u*.3)+'" cy="'+N1(moon[1]-u*.2)+'" r="'+N1(u*.68)+'" fill="'+(night?'#654783':'#a182c6')+'"/>'});
+        for(let i=0;i<14;i++){
+          const x=-.55+i*.035, y=-.11+.035*Math.sin(i*.68);
+          strip(x,y,x+.036,-.11+.035*Math.sin((i+1)*.68),.016,'#e0cef8',.85);
+        }
+        for(let k=0;k<12;k++){
+          const x=.094+k*.026,h=.014+.095*Math.abs(Math.sin(k*.73));
+          strip(x,.09-h,x,.09+h,.075,k%2?'#d0e5fc':'#dec4f7',1.45);
+        }
       });
       /* ── 灯带：桌沿一条 ── */
       obj(DKZ + .02, () => {
-        ln0([GX0 + .04, GTY0 - .02, GZ1 - .04], [DKX + .84, GTY0 - .02, GZ1 - .04], GM.rgbA[1], 3.2, .55);
-        ln0([GX0 + .04, GTY0 - .02, GZ1 - .04], [DKX + .84, GTY0 - .02, GZ1 - .04], GM.rgbB[1], 1.2, .8);
+        ln([GX0+.05,.72,GZ1],[DKX+.24,.72,GZ1],GM.rgbA[1],2,.72);
+        ln([GX0+.05,.73,GZ1],[DKX+.24,.73,GZ1],GM.rgbB[1],.8,.92);
       });
       /* ── 电竞椅：直接照搬书桌那一把（椭圆靠背 + 菱格 + 四条腿）── */
       { const CDY = .08, GCX = 4.2, GCZ = 1.42, K3 = (u, y, v) => [GCX - u, y - CDY, GCZ + v], rr = (w, d, r, cv, i) => rrect(0, cv, w, d, r)(i), VEL2 = ['#bfaed3', '#ebe3f6'];
@@ -43488,11 +43522,11 @@ const RMX = (() => {
         /* 海报上的撞色小斜块 */
         mf([[DKX - .74, .9, WZ + .001], [DKX - .74, .96, WZ + .001], [DKX - .56, 1.3, WZ + .001], [DKX - .56, 1.24, WZ + .001]], ['#f4d3ff', '#b26ad8'], { n: [0, 0, 1], op: .55, s: 'none' });
         mf([[DKX + .16, 1.1, WZ + .001], [DKX + .16, 1.14, WZ + .001], [DKX + .42, 1.34, WZ + .001], [DKX + .42, 1.3, WZ + .001]], ['#d6f4ff', '#5ab6e0'], { n: [0, 0, 1], op: .55, s: 'none' });
-        ln0([DKX - .78, 1.46, WZ], [DKX - .46, 1.46, WZ], GM.rgbA[1], 2.4, .7);
-        ln0([DKX + .12, 1.44, WZ], [DKX + .46, 1.44, WZ], GM.rgbB[1], 2.4, .7);
+        ln([DKX - .78, 1.46, WZ], [DKX - .46, 1.46, WZ], GM.rgbA[1], 2.4, .7);
+        ln([DKX + .12, 1.44, WZ], [DKX + .46, 1.44, WZ], GM.rgbB[1], 2.4, .7);
         /* 竖向灯带（墙角那根） */
-        ln0([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbB[1], 3.2, .5);
-        ln0([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbA[1], 1.1, .85);
+        ln([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbB[1], 3.2, .5);
+        ln([DKX + .72, .2, WZ], [DKX + .72, 1.5, WZ], GM.rgbA[1], 1.1, .85);
       });
       XF = null; XFn = n => n;
     }
@@ -44146,15 +44180,15 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     
     [[-5.72, 3.15, .2, 'r', 0, .82], [-2.62, 1.34, .06, 'r', 0, .92], [-5.055, CH - .29, .46, 'r', 0, .86]],
     /* 第二页（摇椅）：v484-p 用户：这页不放按钮，地毯上的摆设不用收 */
-    [[2.6, CH - .95, .5, 'r', 0, .82]],
+    [[2.6, CH - .95, .5, 'r', 0, .82], [-.60, .27, 3.50, 'r', 1, 1]],
     
     /* v484-p 用户 2026-11-13（截图红框）：第三枚便笺，在窗纱下摆右边、换家具那枚的上方，小 */
-    [[5.2, .05, 1.57, 'r', 0, .709], [4.79, .05, 2.77, 'r', 0, .928], [5.47, .93, 1.5, 'r', 0, .7]]
+    [[5.2, .05, 1.57, 'r', 0, .709], [4.79, .05, 2.77, 'r', 0, .928], [5.47, .93, 1.5, 'r', 0, .7], [4.45, 1.54, 2.15, 'r', 1, 1]]
   ];
   
-  const SLOT_R3D = [[5.02, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.2, 'r', 0, .92], [5.47, .93, 1.5, 'r', 0, .7]];
-  const SLOT_R3G = [[4.86, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.24, 'r', 0, .92], [5.5, .93, 1.5, 'r', 0, .7]];
-  const PAGES_R = [['curtain', 'tocloister', 'mist'], ['lamp'], ['swap3', 'score', 'notes']];
+  const SLOT_R3D = [[5.02, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.2, 'r', 0, .92], [5.47, .93, 1.5, 'r', 0, .7], [4.45, 1.54, 2.15, 'r', 1, 1]];
+  const SLOT_R3G = [[4.86, .05, 2.98, 'r', 0, .82], [3.04, 1.1, 2.24, 'r', 0, .92], [5.5, .93, 1.5, 'r', 0, .7], [4.45, 1.54, 2.15, 'r', 1, 1]];
+  const PAGES_R = [['curtain', 'tocloister', 'mist'], ['lamp', 'pet'], ['swap3', 'score', 'notes', 'arena']];
   let SLR = null, SLD = null, SLG = null;
   function slots() {
     const mk = pg => pg.map(([X, Y, z, side, sp, ks]) => ({ X, Y, Z: D - z, side, sp: !!sp, ks }));
@@ -44187,7 +44221,7 @@ AA=max(AA,max(ACC.r,max(ACC.g,ACC.b)));float n=(texture2D(Q,vS*.73/64.).r-.5)/25
     if (CURT_SEQ.includes(OPT.curtMode)) ROOM.cstep = CURT_SEQ.indexOf(OPT.curtMode); if (OPT.tray != null) ROOM.tray = !!OPT.tray;
     if (OPT.uname != null) ROOM.uname = String(OPT.uname);
     RT.classList.add('room');
-    for (let i = APPS.length - 1; i >= 0; i--) if (!ROOM_APPS.includes(APPS[i].id)) APPS.splice(i, 1); APPS.push({ id: 'curtain', en: 'Veil', zh: '窗纱', s: CURT_ICON }, { id: 'mist', en: 'Mist', zh: '起雾器', s: MIST_ICON }, { id: 'tocloister', en: 'Cloister', zh: '去回廊', s: TOC_ICON }, { id: 'swap3', en: 'Desk', zh: '书桌', s: SWAP_ICON }, { id: 'score', en: 'Serenade', zh: '夜曲', s: SCORE_ICON }, { id: 'notes', en: 'Notes', zh: '便笺', s: NOTES_ICON }, { id: 'lamp', en: 'Lamp', zh: '灯', s: LAMP_ICON }); PAGES_DEF = PAGES_R; CAP = SLOT_R.map(p => p.length); if (OPT.seat) { APPS.length = 0; PAGES_DEF = [[], [], []]; CAP = [0, 0, 0]; } /* v484-p 图标排列另记一份（gd16-rpages / 宿主 rpages），和回廊各记各的 */
+    for (let i = APPS.length - 1; i >= 0; i--) if (!ROOM_APPS.includes(APPS[i].id) && !['pet','arena'].includes(APPS[i].id)) APPS.splice(i, 1); APPS.push({ id: 'curtain', en: 'Veil', zh: '窗纱', s: CURT_ICON }, { id: 'mist', en: 'Mist', zh: '起雾器', s: MIST_ICON }, { id: 'tocloister', en: 'Cloister', zh: '去回廊', s: TOC_ICON }, { id: 'swap3', en: 'Desk', zh: '书桌', s: SWAP_ICON }, { id: 'score', en: 'Serenade', zh: '夜曲', s: SCORE_ICON }, { id: 'notes', en: 'Notes', zh: '便笺', s: NOTES_ICON }, { id: 'lamp', en: 'Lamp', zh: '灯', s: LAMP_ICON }); PAGES_DEF = PAGES_R; CAP = SLOT_R.map(p => p.length); if (OPT.seat) { APPS.length = 0; PAGES_DEF = [[], [], []]; CAP = [0, 0, 0]; } /* v484-p 图标排列另记一份（gd16-rpages / 宿主 rpages），和回廊各记各的 */
     const st = document.createElement('style'); st.textContent = CSS; ROOT.appendChild(st);
     Promise.resolve().then(function () { try { if (typeof r3PanelInit === 'function') r3PanelInit(); } catch (e) { } }); /* v487 面板在楼里：等 DOM 与样式落定再塞 */
     curtSet(CURT_SEQ[ROOM.cstep]); lampSet(ROOM.lampOn); Promise.resolve().then(() => { curtSet(CURT_SEQ[ROOM.cstep]); lampSet(ROOM.lampOn); if (OPT.fog) fogSet(true, 90); const lc = CARDS.find(q => q.id === 'lamp'); if (lc && lc.el) buildCard(lc); }); /* 图标是 boot 里随后才建的，建完再对一次 aria-pressed */
@@ -44533,7 +44567,7 @@ function bootScene() {
 }
 function loadArm() {
   requestAnimationFrame(() => requestAnimationFrame(bootScene)); setTimeout(bootScene, 500); /* 先让外壳那一帧画出来；rAF 被压住时 0.5 秒后照建 */
-  setTimeout(() => { if (!LOAD.done) { unholdAll(); LOAD.lo = LOAD.bake = true; loadCheck(); } }, 14000); 
+  setTimeout(() => { if (!GDAPI.dead && !LOAD.done) { unholdAll(); LOAD.lo = LOAD.bake = true; loadCheck(); } }, 14000);
 }
 function loadCheck() {
   if (LOAD.done || !(LOAD.lo && LOAD.bake)) return; LOAD.done = true;
@@ -45016,7 +45050,7 @@ function bcOpen() {
   } catch (e) { BC.ok = false; res(null); } });
   return BC.opening;
 }
-function bcKey(th) { th = th || V.theme; return ['g30', /* v462-p 茶桌换了花瓶、幻梦暗色的天重画 */  th, V.wx === 'reve' ? (th === 'L' ? 'reve6' : 'reve5') /* v484-p 明亮幻梦回廊、房间都换了色调，本机存的旧图不再用；暗色仍是 reve5 */ /* 手机端 v631：地面水波纹；手机端 v630：第四稿；手机端 v629：第三稿 */ : V.wx === 'foret' ? 'foret10'  : V.wx === 'dawn' ? (th === 'L' && !V.room ? 'dawn5' : 'dawn4') /* v448-p 暗色湖往下延长、残月回原高度；v447-p 暗色加星、挪月；v446-p 清晨明亮版重画，本机存的旧图不再用 */ : th === 'N' && V.wx === 'vide' ? 'vide-k3' /* 暗潮：暗色 + 虚空整套另画，旧的暗色虚空位图不再用；明亮清晨的回廊压了色调，换 dawn5（房间、暗色清晨仍是 dawn4） */ : V.wx, V.weather.kind, /* 手机端 v628：幻梦重画过，本机存的 v627 幻梦位图不再拿来用；其余四景的缓存照用 */ V.glass ? 1 : 0, V.mode, Math.round(V.w), Math.round(V.h), Math.round(V.dpr * 100), V.single ? 1 : 0, RT.classList.contains('nodepth') ? 1 : 0].concat(V.room ? ['room|' + ROOM.BUILD + '|' + ROOM.R3 + '|' + ROOM.T + (OPT.seat ? '|seat2|' + Math.round(V.f) + '|' + Math.round(V.yh) + (OPT.seat.wide ? '|w' : '') : '')] : []).join('|'); } /* v468-p 夜曲坐在琴前那一份：键里带 seat、焦距、地平线；房间原来的键一字不变 */
+function bcKey(th) { th = th || V.theme; return ['g30', /* v462-p 茶桌换了花瓶、幻梦暗色的天重画 */  th, V.wx === 'reve' ? (th === 'L' ? 'reve6' : 'reve5') /* v484-p 明亮幻梦回廊、房间都换了色调，本机存的旧图不再用；暗色仍是 reve5 */ /* 手机端 v631：地面水波纹；手机端 v630：第四稿；手机端 v629：第三稿 */ : V.wx === 'foret' ? 'foret10'  : V.wx === 'dawn' ? (th === 'L' && !V.room ? 'dawn5' : 'dawn4') /* v448-p 暗色湖往下延长、残月回原高度；v447-p 暗色加星、挪月；v446-p 清晨明亮版重画，本机存的旧图不再用 */ : th === 'N' && V.wx === 'vide' ? 'vide-k3' /* 暗潮：暗色 + 虚空整套另画，旧的暗色虚空位图不再用；明亮清晨的回廊压了色调，换 dawn5（房间、暗色清晨仍是 dawn4） */ : V.wx, V.weather.kind, /* 手机端 v628：幻梦重画过，本机存的 v627 幻梦位图不再拿来用；其余四景的缓存照用 */ V.glass ? 1 : 0, V.mode, Math.round(V.w), Math.round(V.h), Math.round(V.dpr * 100), V.single ? 1 : 0, RT.classList.contains('nodepth') ? 1 : 0].concat(V.room ? ['room|' + ROOM.BUILD + (ROOM.R3 === 'gaming' ? '-arcade2' : '') + '|' + ROOM.R3 + '|' + ROOM.T + (OPT.seat ? '|seat2|' + Math.round(V.f) + '|' + Math.round(V.yh) + (OPT.seat.wide ? '|w' : '') : '')] : []).join('|'); } /* v468-p 夜曲坐在琴前那一份：键里带 seat、焦距、地平线；房间原来的键一字不变 */
 function bcLoad(key) {
   if (BC.mem && BC.mem.key === key) { const m = BC.mem.map; BC.mem = null; return Promise.resolve(m); } /* 另一种明暗那一套已经预读在内存里 */
   return bcLoadDb(key);
@@ -45140,6 +45174,8 @@ function bakeOne(b, ver) {
 
 
 const APPS = [
+  { id: 'pet', en: 'Companion', zh: '宠物小屋', s: '<path d="M5.8 13c-4.5 6 .8 8.4 4.2 6.6q2-1 4 0c3.4 1.8 8.7-.6 4.2-6.6q-6.2-7-12.4 0Z"/><ellipse cx="4.3" cy="9" rx="1.55" ry="2.3"/><ellipse cx="9.2" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="14.8" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="19.7" cy="9" rx="1.55" ry="2.3"/>' },
+  { id: 'arena', en: 'Arena', zh: '电竞对战', s: '<path d="M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/>' },
   { id: 'memory', en: 'Memory', zh: '记忆', s: '<g transform="rotate(30 12 12)"><path d="M10 4h4"/><path d="M10.6 4v2.6L8.3 9.9a3.4 3.4 0 0 0-.55 1.86v6.49c0 1 .8 1.75 1.75 1.75h5c.95 0 1.75-.76 1.75-1.75v-6.49c0-.66-.19-1.31-.55-1.86L13.4 6.6V4"/><path d="M12 12.2l.62 1.38 1.5.16-1.12 1 .32 1.47L12 15.45l-1.32.76.32-1.47-1.12-1 1.5-.16z"/></g>' },
   { id: 'blog', en: 'Blog', zh: '日志', s: '<path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M18 19.5H7.5a2.5 2.5 0 0 0 0 5H18"/>' },
   { id: 'letters', en: 'Letters', zh: '信箱', s: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.2 7.2l7.8 5.8 7.8-5.8"/>' },
@@ -45183,7 +45219,10 @@ const SLOT_PX_F = [
   [[196, 412, 3.6, 'r', 1], [118, 238, 3.6, 'r'], [210, 330, 4.2, 'r'], [118, 382, 3.9, 'r'], [346, 360, 3.9, 'l'], [338, 474, 3.5, 'l', 1], [128, 484, 3.2, 'r'], [354, 262, 3.6, 'l'], [286, 556, 2.7, 'l', 0, .78]]
 ];
 
-let PAGES_DEF = [['reverie', 'calendar', 'fav', 'map', 'memory', 'letters', 'toroom', 'blog', 'gcurt', 'gglass'], ['gallery', 'guide', 'icode', 'chat', 'beyond', 'space', 'call'], ['player', 'api', 'visual', 'store', 'data', 'bubble', 'diy', 'set', 'see']];
+/* Two more native scene labels for the lounge and bar, near and far cameras. */
+SLOT_PX[1].push([115,583,2.4,'r',1,.95]); SLOT_PX_F[1].push([118,575,2.4,'r',1,.95]);
+SLOT_PX[2].push([80,590,2.7,'r',1,1]); SLOT_PX_F[2].push([72,569,2.7,'r',1,1]);
+let PAGES_DEF = [['reverie', 'calendar', 'fav', 'map', 'memory', 'letters', 'toroom', 'blog', 'gcurt', 'gglass'], ['gallery', 'guide', 'icode', 'chat', 'beyond', 'space', 'call', 'pet'], ['player', 'api', 'visual', 'store', 'data', 'bubble', 'diy', 'set', 'see', 'arena']];
 const mkSlots = (px, R) => px.map((pg, p) => pg.map(([x, y, Z, side, sp, ks]) => ({ X: PGP_SLOT[p] + (x - R.cx) * (Z + R.d) / R.f, Y: V.E + (R.yh - y) * (Z + R.d) / R.f, Z, side, sp: !!sp, ks })));
 const SLOTS = mkSlots(SLOT_PX, SLOT_REF), SLOTS_F = mkSlots(SLOT_PX_F, SLOT_REF_F);
 const IC = { el: null, tag: {}, pages: null, list: [], safe: null, drag: null, press: null, tm: 0, sup: 0, anim: 0 };
@@ -45349,7 +45388,7 @@ function statsTick() {
 }
 
 /* v486 第三页（电竞房）控制面板：直接挂在 #gd-panel 里，只有第三页是 gaming 时才露出 */
-function r3El(id){ try{ var e=document.getElementById(id); if(e) return e; var h=document.getElementById('ib-gd'); if(h && h.shadowRoot) return h.shadowRoot.getElementById(id); }catch(e){} return null; }
+function r3El(id){ if (OPT.life) return null; try{ var e=document.getElementById(id); if(e) return e; var h=document.getElementById('ib-gd'); if(h && h.shadowRoot) return h.shadowRoot.getElementById(id); }catch(e){} return null; }
 function r3PanelInit() {
   var P = r3El('gd-panel'); if (!P) return;
   var root = r3El('r3p');
@@ -45479,7 +45518,7 @@ function boot() {
   V.theme = dt === 'dark' ? 'N' : dt === 'light' ? 'L' : (matchMedia('(prefers-color-scheme: dark)').matches ? 'N' : 'L');
   V.mode = autoMode(); V.wxUser = V.wx; V.weather = wxNorm(V.weather); /* 天气默认晴 */
   
-  grain(); outInit(); optsInit(); appsInit(); panelInit(); try { r3PanelInit(); } catch (e) { } bindInput(); gdOpt(); clock(); shell(); syncButtons(); GLiv.push(setInterval(() => { if (!GDAPI.paused) clock(); }, 20000)); marble(); loadArm(); /* v17：先外壳、下一帧建景 */
+  grain(); outInit(); optsInit(); appsInit(); if (!OPT.life) { panelInit(); try { r3PanelInit(); } catch (e) { } bindInput(); } else { pageIdx = OPT.life === 'pet' ? 1 : 2; } gdOpt(); clock(); shell(); syncButtons(); GLiv.push(setInterval(() => { if (!GDAPI.paused) clock(); }, 20000)); marble(); loadArm(); /* v17：先外壳、下一帧建景 */
   applyFx(); /* v15：按特效档起浮尘；切后台停、回来再起 */
   GLd('visibilitychange', () => { if (document.hidden) { MT.stop = true; } else applyFx(); });
 }
@@ -45540,7 +45579,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
 <script id="ib-garden-glue">
 (function () {
   var GD = { host: null, rt: null, api: null, theme: null, wxT: 0, wxBusy: false, iv: 0 };
-  var MAP = { memory: 'app:memory', blog: 'app:blog', letters: 'app:letters', gallery: 'app:gallery', calendar: 'app:calendar', fav: 'app:fav', map: 'app:map', reverie: 'app:reverie', chat: 'app:chat', beyond: 'app:beyond', friends: 'app:friends', space: 'app:space', call: 'app:call', see: 'app:see', guide: 'app:guide', icode: 'app:icode', player: 'app:player', set: 'app:set', store: 'app:store', data: 'app:data', visual: 'app:visual', diy: 'app:diy', notes: 'notes' /* v479-p 房间第三页那枚便笺＝点主页 Desk 的便笺小组件 */ };
+  var MAP = { pet: 'app:pet', arena: 'app:arena', memory: 'app:memory', blog: 'app:blog', letters: 'app:letters', gallery: 'app:gallery', calendar: 'app:calendar', fav: 'app:fav', map: 'app:map', reverie: 'app:reverie', chat: 'app:chat', beyond: 'app:beyond', friends: 'app:friends', space: 'app:space', call: 'app:call', see: 'app:see', guide: 'app:guide', icode: 'app:icode', player: 'app:player', set: 'app:set', store: 'app:store', data: 'app:data', visual: 'app:visual', diy: 'app:diy', notes: 'notes' /* v479-p 房间第三页那枚便笺＝点主页 Desk 的便笺小组件 */ };
   function G() { try { _mp.desk = _mp.desk || {}; return _mp.desk.garden = _mp.desk.garden || {}; } catch (e) { return {}; } }
   var R3NEXT = { piano: 'desk', desk: 'gaming', gaming: 'piano' };
   function R3PICK(v) { return v === 'gaming' ? 'gaming' : (v === 'desk' ? 'desk' : 'piano'); }
@@ -45579,6 +45618,12 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     return true;
   }
   
+  window._gdLifeOptions = function () {
+    const g = G(), s = GD.api && GD.api.get();
+    return {scene:'room', mode:'far', theme:dark()?'N':'L', fx:fxOf(), r3:'gaming',
+      glass:!!g.glass, curtain:true, curtMode:g.rcurt||'side', tray:true,
+      wx:s ? s.wxUser : wxOf(g), weather:s ? s.weather : {kind:g.wk||'clear', level:.6}};
+  };
   window._gdRoom = function () { if (!GD.api || !GD.host || GD.scene !== 'room' || GD.seat || GD.xf) return null; return { api: GD.api, r3: R3PICK(G().r3) }; };
   function goSeat(seat, txt, done) { if (GD.xf || !GD.api || !GD.host || GD.scene !== 'room' || !!seat === !!GD.seat) return false; GD.xf = true; GD.seat = seat || null; GD.seatDone = done || null; if (!seat) GD.backPage = 2; /* 回来还在钢琴那一页 */ xfShow(txt); try { GD.api.leave(); } catch (e) { }
     setTimeout(function () { try { GD.api.destroy(); } catch (e) { } if (GD.host) GD.host.remove(); GD.host = GD.rt = GD.api = null; clearInterval(GD.iv); GD.iv = 0;
