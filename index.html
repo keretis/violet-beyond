@@ -714,6 +714,7 @@ body:not(.theme-infernal) .mcp-pre-n{color:#421b71}
 .ws-file-card .wf-name{flex:1;min-width:0;font-size:0.76rem;color:var(--tx);word-break:break-all}
 .ws-file-card .wf-hint{flex:none;font-size:0.62rem;color:var(--tx3)}
 .m-imgs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.ib-photo-retry{display:block;padding:12px 14px;color:var(--tx2);background:var(--glass);border:1px solid var(--glass-line);border-radius:10px;cursor:pointer;font-size:.8rem;min-height:44px}
 .m-imgs img{max-width:150px;max-height:150px;border-radius:10px;border:1px solid var(--glass-line);display:block}
 .m-files{margin:4px 0 6px}
 .m-file{display:inline-flex;align-items:center;gap:6px;font-size:0.7rem;color:var(--tx2);border:1px solid var(--line);border-radius:9px;padding:5px 10px;margin:2px 4px 2px 0;background:rgba(169,132,217,0.08)}
@@ -9118,16 +9119,31 @@ function _pfGallery(d){
 let _about=null;
 async function loadAbout(){try{_about=await dbGet('about','main')}catch(e){_about=null}
   if(!_about)_about=Object.assign({},DEFAULT_ABOUT);return _about}
+const avatarLoads=new WeakMap();
 function setAvaEl(el,url,name){
   if(!el)return;
-  if(url){el.style.backgroundImage='url("'+url+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';el.textContent=''}
-  else{el.style.backgroundImage='';el.textContent=(name||'?').trim().charAt(0).toUpperCase()||'?'}
+  const initial=Array.from(String(name||'').trim())[0]?.toUpperCase()||'?';
+  avatarLoads.delete(el);
+  el.style.backgroundImage='';
+  el.textContent=initial;
+  if(!url)return;
+  const img=new Image();
+  avatarLoads.set(el,img);
+  img.onload=()=>{
+    if(avatarLoads.get(el)!==img)return;
+    avatarLoads.delete(el);
+    el.style.backgroundImage='url('+JSON.stringify(img.src)+')';
+    el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+    if(el.style.backgroundImage)el.textContent='';
+  };
+  img.onerror=()=>{if(avatarLoads.get(el)===img)avatarLoads.delete(el)};
+  img.src=url;
 }
 async function renderProfile(){
   const a=await loadAbout();
   const cover=$('pf-cover'),img=$('pf-cover-img');
   const _bg=_pfBg(a);
-  if(_bg){img.src=_bg;img.style.display='';cover.classList.remove('nocover')}
+  if(_bg){img.onerror=()=>{if(img.getAttribute('src')===_bg){img.style.display='none';cover.classList.add('nocover')}};img.src=_bg;img.style.display='';cover.classList.remove('nocover')}
   else{img.removeAttribute('src');img.style.display='none';cover.classList.add('nocover')}
   await loadMP();
   const pp=_mp.profile||{};
@@ -10347,7 +10363,11 @@ function _msgAva(m){
 }
 function _avaCircle(name,src){
   const d=document.createElement('div');d.className='mh-ava';
-  if(src){const img=document.createElement('img');img.src=src;img.alt='';d.appendChild(img)}
+  if(src){
+    const img=document.createElement('img');img.alt='';
+    img.onerror=()=>{if(img.parentNode===d)d.textContent=Array.from(String(name||'').trim())[0]?.toUpperCase()||'?'};
+    d.appendChild(img);img.src=src;
+  }
   else d.textContent=(name||'?').charAt(0).toUpperCase();
   return d;
 }
@@ -10359,12 +10379,38 @@ function _sameSender(a,b){
 }
 function _prevOf(m){const i=_msgs.findIndex(x=>x.id===m.id);return i>0?_msgs[i-1]:null}
 function fmtBytes(n){if(!n&&n!==0)return'';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB'}
-function bindImgTaps(root){
-  root.querySelectorAll('.m-imgs img').forEach(img=>{
-    img.addEventListener('click',e=>{e.stopPropagation();
-      document.getElementById('imgview-img').src=img.getAttribute('src');
-      document.getElementById('imgview').classList.add('show')});
+// Keep the source on the image itself. Reopening an older message must not depend on a temporary URL.
+function watchChatImage(img){
+  let retry;
+  function failed(){
+    if(retry || !img.parentNode)return;
+    img.style.display='none';
+    retry=document.createElement('button');retry.type='button';retry.className='ib-photo-retry';
+    retry.textContent='图片加载失败，点按重试';
+    retry.addEventListener('click',e=>{
+      e.stopPropagation();
+      retry.remove();retry=null;
+      img.loading='eager';img.style.display='';
+      img.src=img.getAttribute('src');
+    });
+    img.after(retry);
+  }
+  img.addEventListener('error',failed);
+  img.addEventListener('load',()=>{
+    if(retry){retry.remove();retry=null}
+    img.style.display='';
   });
+  img.addEventListener('click',e=>{
+    e.stopPropagation();
+    const src=img.currentSrc||img.getAttribute('src');
+    if(!src||!img.naturalWidth)return;
+    document.getElementById('imgview-img').src=src;
+    document.getElementById('imgview').classList.add('show');
+  });
+  if(img.complete && !img.naturalWidth && img.getAttribute('src'))failed();
+}
+function bindImgTaps(root){
+  root.querySelectorAll('.m-imgs img').forEach(watchChatImage);
 }
 const WS_META={score:['','Serenade · 夜曲'],unknown:['','未识别的指令'],delete:['','删文件'],call:['','来电邀请'],help:['','ICode Skill'],project:['','建项目'],read:['','读文件'],search:['','检索工作区'],ctx:['','读取上下文'],create:['','建文件'],edit:['','改文件'],run:['','跑代码'],gen_image:['','生成图片'],gen_video:['','生成视频'],make_docx:['','生成 Word'],make_pdf:['','生成 PDF'],make_xlsx:['','生成表格'],tool:['','调用工具'],ask:['','选项卡'],mem_search:['','检索记忆库'],mem_source:['','翻出处'],mem_write:['','写入记忆库'],blog_write:['','写入 Blog'],blog_edit:['','修改 Blog'],trip:['','Map · 出发'],trip_note:['','Map · 游记'],sticker:['','表情包'],cal_add:['','写入日历'],cal_edit:['','修改日历'],cal_del:['','移除日程'],cal_meet:['','更正纪念日'],cal_list:['','查询日程'],beyond_view:['','查看动态'],post:['','发布动态'],comment:['','评论动态'],repost:['','转发动态'],sig:['','更新签名'],music:['','播放器'],weather:['','天气'],loc:['','定位'],phone:['','手机状态'],payreq:['','支付请求'],beyond_inbox:['','查询互动收件箱']};/* v49h-m：操作卡去 emoji，与电脑端一致靠左侧竖杠与文字标识 */
 var WS_ICON={
@@ -16835,7 +16881,7 @@ function _ibAvaSmWarm(cfgOrId){try{
     var cv=document.createElement('canvas');cv.width=Math.max(1,Math.round((im.width||1)*sc));cv.height=Math.max(1,Math.round((im.height||1)*sc));
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
     var out=cv.toDataURL('image/jpeg',0.82);
-    if(out&&out.length<60000)_ibAvaSmC[id]={src:src,data:out};
+    if(out&&out.length<60000&&_ibAvaSmC[id]?.src===src)_ibAvaSmC[id]={src:src,data:out};
   }catch(e){}};
   im.src=src;
 }catch(e){}}
@@ -19531,17 +19577,16 @@ function _ibMsgEachM(fn){return new Promise((res,rej)=>{try{const rq=db.transact
 /* 工具续答：上一轮挂在末尾的工具图（_ephT 张）这一轮不再重发，留一句说明 */
 function _ibEphStripM(h){let n=0;(h||[]).forEach(x=>{if(x&&x._ephT>0&&Array.isArray(x.images)&&x.images.length){const k=Math.min(x._ephT,x.images.length);x.images=x.images.slice(0,x.images.length-k);x._ephT=0;n+=k;x.content=String(x.content||'')+'\n［系统：上一轮附的 '+k+' 张图你已经看过，这一轮不再附上］'}});return n}
 
-const _ibImgUrlC=new Map();
-function _ibImgUrlM(du){du=String(du||'');if(du.indexOf('data:')!==0)return Promise.resolve(du);const h=_ibImgUrlC.get(du);if(h)return h;
-  const p=fetch(du).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>du);_ibImgUrlC.set(du,p);
-  if(_ibImgUrlC.size>24){const k=_ibImgUrlC.keys().next().value,op=_ibImgUrlC.get(k);_ibImgUrlC.delete(k);Promise.resolve(op).then(u=>{if(String(u).indexOf('blob:')===0)setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},5000)})}
-  return p}
 function genImgCard(res,op){/* 拍立得风格：像收到一张真的照片；v12 任务⑤：底注可点开查看 AI 输入的提示词 */
   const d=document.createElement('div');d.className='gen-photo';
   const _pr=String((op&&op.prompt)||'').trim();
   d.innerHTML=(res.gone&&!res.dataUrl?'<div class="gp-gone">'+_IB_GONE_SVG+'<span>图片已删除</span></div>':'<img alt="">')+(res.path?'<span class="gp-cap">'+esc(res.path)+'</span>':'')+(_pr?'<span class="gp-cap gp-prbtn">查看提示词</span><div class="gp-pr"></div>':'');
-  const im=d.querySelector('img');if(im){_ibImgUrlM(res.dataUrl).then(u=>{im.src=u});
-  im.addEventListener('click',e=>{e.stopPropagation();const iv=$('imgview-img');if(iv){_ibImgUrlM(res.dataUrl).then(u=>{iv.src=u});$('imgview').classList.add('show')}})}
+  const im=d.querySelector('img');
+  if(im){
+    im.decoding='async';im.loading='lazy';
+    watchChatImage(im);
+    im.src=res.dataUrl||res.url||'';
+  }
   const pb=d.querySelector('.gp-prbtn');
   if(pb){d.querySelector('.gp-pr').textContent=_pr;pb.addEventListener('click',e=>{e.stopPropagation();d.classList.toggle('gp-open');pb.textContent=d.classList.contains('gp-open')?'收起提示词':'查看提示词'})}
   return d;
@@ -32365,7 +32410,7 @@ function _giftSumLineM(m){/* 结束标记的 API 副本追加礼物汇总（读 
 function _snapLineM(m){/* TA 拍的快照同样是用户侧消息，API 副本写明拍摄者 */
   try{var nm=_giftNamesM(m);return (m&&m.snap==='ai')?('[视频通话留影] 这张图是 '+nm.aN+' 在视频通话中拍下的 '+nm.uN+' 的镜头画面。'):'[视频通话快照] 这张图是视频通话中拍下的镜头画面。'}catch(e){return '[视频通话快照]'}}
 function _ibclSayTrim(t){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>60?t.slice(0,60)+'…':t}
-function _ibclAvaM(el,c,nm){try{if(!el)return;var av=c?(_pfAvatar(c)||''):'';if(av){el.style.backgroundImage='url("'+av+'")';el.textContent=''}else{el.style.backgroundImage='';el.textContent=(nm||'?').trim().charAt(0).toUpperCase()||'?'}}catch(e){}}
+function _ibclAvaM(el,c,nm){try{if(!el)return;var av=c?(_pfAvatar(c)||''):'';setAvaEl(el,av,nm)}catch(e){}}
 function _ibclInviteM(m,inv){var op=(inv&&inv.op)||{},res=(inv&&inv.res)||null;
   var _vk=_ibCallKindM(m)==='video',say=_ibclSayTrim(_ibSayStrip(op.say||wsAttr(op.attrs||'','say')||wsAttr(op.attrs||'','reason')||''));/* 手机端 */
   var ci=m.callInv||{};
@@ -40167,6 +40212,7 @@ function marbleGen(ppm, done) {
   const cvL = document.createElement('canvas'), cvN = document.createElement('canvas'), cvK = document.createElement('canvas');
   cvL.width = cvN.width = cvK.width = w; cvL.height = cvN.height = cvK.height = h;
   const xL = cvL.getContext('2d'), xN = cvN.getContext('2d'), xK = cvK.getContext('2d');
+  if (!xL || !xN || !xK) { done(null); return; }
   const iL = xL.createImageData(w, h), iN = xN.createImageData(w, h), iK = xK.createImageData(w, h), dL = iL.data, dN = iN.data, dK = iK.data;
   const R = RNG(77);
   const row = j => {
@@ -42369,14 +42415,36 @@ function artFloorFx() {
 
 
 /* v22：整层 SVG 烘成一张低分辨率位图（光束、地上的光影都是糊的，不需要满分辨率）；烘好之前这层藏着 */
+// Avoid blocking the remaining layers if a browser never fires load/error for an SVG.
+let rasterUnavailable = false;
+function renderSVG(xml, complete) {
+  let finished = false, timer, url;
+  const img = new Image();
+  function finish(ok) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    img.onload = img.onerror = null;
+    if (url) URL.revokeObjectURL(url);
+    complete(ok && img.naturalWidth && img.naturalHeight ? img : null);
+  }
+  if (GDAPI.dead || rasterUnavailable) return finish(false);
+  try {
+    url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+    timer = setTimeout(() => { rasterUnavailable = true; finish(false); }, 1550);
+    img.onload = () => finish(true); img.onerror = () => finish(false);
+    img.src = url;
+  } catch (e) { finish(false); }
+}
+
 function bakeEl(host, k, fin) {
   const svg = host && host.querySelector(':scope > svg'); if (!svg) { if (host) host.classList.remove('hold'); return; }
   host.classList.add('hold');
   const w = +svg.getAttribute('width'), h = +svg.getAttribute('height'), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
   let xml; try { xml = new XMLSerializer().serializeToString(svg); } catch (e) { host.classList.remove('hold'); return; }
-  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' })), img = new Image();
-  const done = ok => { URL.revokeObjectURL(url); if (!svg.isConnected) return; if (ok) { try { const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.style.cssText = svg.style.cssText; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.getContext('2d').drawImage(img, 0, 0, cw, ch); if (fin) fin(cv); svg.replaceWith(cv); } catch (e) { } } host.classList.remove('hold'); };
-  img.onload = () => done(true); img.onerror = () => done(false); img.src = url;
+  let img;
+  const done = ok => { if (GDAPI.dead || !svg.isConnected) return; if (ok) { try { const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.style.cssText = svg.style.cssText; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.getContext('2d').drawImage(img, 0, 0, cw, ch); if (fin) fin(cv); svg.replaceWith(cv); } catch (e) { } } host.classList.remove('hold'); };
+  renderSVG(xml, image => { img = image; done(!!img); });
 }
 
 const FOV = { svg: '' };
@@ -42390,7 +42458,7 @@ function flatFloor() {
   const fl3 = $('#floor3d'), on = !!V.single; fl3.classList.toggle('flat', on); if (!on) return;
   const job = ++FLAT.job, NT = V.theme === 'N';
   let svg = FOV.svg || $('#fov').innerHTML; if (RT.classList.contains('nodepth')) svg = svg.replace(/<g id="dapl"[^>]*>[\s\S]*?<\/g>/, '');
-  const img = new Image(), go = ok => { if (job === FLAT.job) warpFloor(ok ? img : null, NT); };
+  const img = new Image(), go = ok => { if (!GDAPI.dead && job === FLAT.job) warpFloor(ok ? img : null, NT); };
   img.onload = () => go(true); img.onerror = () => go(false);
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
@@ -44570,7 +44638,7 @@ function loadArm() {
   setTimeout(() => { if (!GDAPI.dead && !LOAD.done) { unholdAll(); LOAD.lo = LOAD.bake = true; loadCheck(); } }, 14000);
 }
 function loadCheck() {
-  if (LOAD.done || !(LOAD.lo && LOAD.bake)) return; LOAD.done = true;
+  if (GDAPI.dead || LOAD.done || !(LOAD.lo && LOAD.bake)) return; LOAD.done = true;
   const el = $('#gd-load'); if (!el) return;
   const G = GDAPI; if (G && G.onLoaded) { el.classList.add('off', 'gone'); RT.classList.remove('xf'); const f = G.onLoaded; G.onLoaded = null; f(); return; } if (G && (G.prepping || G.paused)) { el.classList.add('off', 'gone'); RT.classList.remove('hud0', 'xf'); return; } /* v22：盖着 / 藏着时没人看得见，直接撤，不淡出 */
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!LOAD.done) return; el.classList.add('off'); setTimeout(() => { if (LOAD.done) RT.classList.remove('hud0'); }, 380); setTimeout(() => { if (LOAD.done) { el.classList.add('gone'); RT.classList.remove('xf'); } }, 900); })); /* v458-p 景先露出来，图标、时间行晚一拍淡入 */ /* v22：先让刚亮出来的位图上一帧，再淡出 */
@@ -44581,6 +44649,7 @@ function loadShow() { const el = $('#gd-load'); RT.classList.add('hud0'); LOAD.d
 function veilOn() { VEIL.on = true; $('#veil').classList.add('on'); clearTimeout(VEIL.fs); VEIL.fs = setTimeout(() => { if (VEIL.on) { unholdAll(); veilOff(); } }, 9000); } 
 function veilOff() { VEIL.on = false; clearTimeout(VEIL.fs); $('#veil').classList.remove('on'); }
 function rebuild() {
+  if (GDAPI.dead) return;
   if (LOAD.first) { shell(); return; }
   if (VEIL.t) return; /* 纱正在淡入：盖严以后按那时的设置一起建 */
   const G = GDAPI;
@@ -44595,6 +44664,7 @@ const BUILD = { gen: 0, busy: false, t: 0 };
 const bakeable = c => !!(c.build || c.id === 'swing') && !(c.when && !c.when());
 function unholdAll() { CARDS.forEach(c => c.el.classList.remove('hold')); }
 function rebuildNow() {
+  if (GDAPI.dead) return;
   LOAD.built = true; /* v21：景建过一次了（接线解除暂停时据此判断要不要重画） */
   layout(); RT.style.setProperty('--gd-yhp', F(V.yh / Math.max(1, V.h) * 100) + '%'); C = wxPal(palNow()); /* v16：天气改影子与地面反光（阴天影子软、雨天地面湿），夜里灯在雾里晕开多大 */ SUN = V.theme === 'N' ? (wxNow().fog || wxNow().reve ? SUN_V : SUN_N) : (wxNow().reve ? SUN_V : SUN_D); /* 手机端 v628：幻梦的夜没有月亮；白天在云里，光从四面来，影子也落在脚下 */
   const R = RT; R.classList.toggle('night', V.theme === 'N'); R.classList.toggle('day', V.theme === 'L'); R.classList.toggle('far', V.mode === 'far'); R.classList.toggle('vnd', V.theme === 'N' && !!wxNow().fog && !NOIR()); R.classList.toggle('noir', NOIR()); R.classList.toggle('cdawn', CDW()); wxNameUi(); R.classList.toggle('rve', !!wxNow().reve); R.classList.toggle('frt', !!wxNow().foret); R.classList.toggle('solo', !!V.single);
@@ -44622,10 +44692,12 @@ function rebuildNow() {
     BUILD.busy = false; bakeKick(); /* 全建完了：烘焙那边据此判断能不能揭开、是不是全部完了 */
   };
   BC.key = bcKey(); BC.map = null; BC.lazy = []; BC.lazyN = 0; /* v23：先读本机存的这一套（读不到就是空的，照旧建）；纱淡入时已经开始读的就接着用 */
-  const live = new Map(); BC.puts.forEach(it => { if (it.key === BC.key && !it.cv.isConnected) live.set(it.id, it); }); /* 刚才那一套还没来得及存的画布还在内存里：切回来直接拿来用（之后照样存） */
+  // Do not retain entire old sets of canvases during rapid rotations.
+  BC.puts = BC.puts.filter(it => it.key === BC.key);
+  const live = new Map(); BC.puts.forEach(it => { if (it.key === BC.key && it.cv.width && it.cv.height && !it.cv.isConnected) live.set(it.id, it); }); /* 刚才那一套还没来得及存的画布还在内存里：切回来直接拿来用（之后照样存） */
   const pf = BC.pf; BC.pf = null; const lp = pf && pf.key === BC.key ? pf.p : bcLoad(BC.key);
-  const t1 = setTimeout(() => { if (gen === BUILD.gen && !BC.map) { BC.map = new Map(); step(); } }, 1500); /* 库开不了、卡住：1.5 秒后照旧建 */
-  lp.then(m => { clearTimeout(t1); if (gen !== BUILD.gen || BC.map) return; BC.map = m; step(); });
+  const t1 = setTimeout(() => { if (gen === BUILD.gen && !BC.map) { BC.map = new Map(); step(); } }, 520); /* 库开不了、卡住：1.5 秒后照旧建 */
+  lp.catch(() => new Map()).then(m => { clearTimeout(t1); if (gen !== BUILD.gen || BC.map) return; BC.map = m; step(); });
 }
 function render() {
   if (LOAD.first) { renderApps(); return; } /* v17：景还没建 */
@@ -44676,7 +44748,7 @@ function bindInput() {
   $('#dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goIdx(+b.dataset.k); });
   $('#theme-drop').addEventListener('click', () => { userTheme = true; switchTo({ theme: V.theme === 'L' ? 'N' : 'L' }); });
   
-  let rt = 0; GL('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (GDAPI.paused || GDAPI.dead) { GDAPI.dirty = true; return; }
+  let rt = 0; GL('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (GDAPI.paused || GDAPI.dead || !st.clientWidth || !st.clientHeight) { GDAPI.dirty = true; return; }
     const W = st.clientWidth, H = st.clientHeight, m = userMode ? V.mode : autoMode();
     if (m !== V.mode || Math.abs(W - V.w) / Math.max(1, V.w) > 0.05 || H / V.h > 1.25 || H / V.h < 0.8) { V.mode = m; rebuild(); }
     else { V.h = H; motesCanvasResize(); appsLayout(); }
@@ -44702,8 +44774,8 @@ function cnNum(n) { const d = '〇一二三四五六七八九'; if (n < 10) retu
 
 function grain() { const c = document.createElement('canvas'); c.width = c.height = 140; const x = c.getContext('2d'), im = x.createImageData(140, 140), R = RNG(3); for (let i = 0; i < im.data.length; i += 4) { const v = 110 + R() * 140; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); $('#grain').style.backgroundImage = `url(${c.toDataURL()})`; }
 function marble() {
-  const put = m => { const p = $('#fplane'); p.querySelectorAll(V.room ? ':scope > canvas' : 'canvas').forEach(c => c.remove()); m.L.id = 'mL'; m.N.id = 'mN'; m.K.id = 'mK'; p.prepend(m.K); p.prepend(m.N); p.prepend(m.L); flatFloor(); fcauSync(); /* 手机端 v631：大理石重铺会清掉地面里的画布，幻梦白天的水波纹再补上 */ };
-  marbleGen(30, lo => { put(lo); LOAD.lo = true; loadCheck(); /* v17：粗的大理石铺上了 */ setTimeout(() => marbleGen(V.w < 600 ? 72 : 96, hi => { /* v14：手机上 72 px/m 就够了 */ put(hi); GDAPI.ready = true; RT.classList.add('ready'); }), 30); });
+  const put = m => { const p = $('#fplane'); if (!m || !p || GDAPI.dead) return; p.querySelectorAll(V.room ? ':scope > canvas' : 'canvas').forEach(c => { c.remove(); c.width = c.height = 0; }); m.L.id = 'mL'; m.N.id = 'mN'; m.K.id = 'mK'; p.prepend(m.K); p.prepend(m.N); p.prepend(m.L); flatFloor(); fcauSync(); /* 手机端 v631：大理石重铺会清掉地面里的画布，幻梦白天的水波纹再补上 */ };
+  marbleGen(30, lo => { put(lo); LOAD.lo = true; loadCheck(); /* v17：粗的大理石铺上了 */ setTimeout(() => marbleGen(OPT.life ? (V.w < 600 ? 40 : 54) : V.w < 600 ? 64 : 88, hi => { /* v14：手机上 72 px/m 就够了 */ put(hi); GDAPI.ready = true; RT.classList.add('ready'); }), 30); });
 }
 
 const WXK = { clear: { n: '晴' }, cloud: { n: '多云' }, fog: { n: '雾' }, rain: { n: '雨' }, storm: { n: '雷雨' }, snow: { n: '雪' }, meteor: { n: '流星雨' } };
@@ -45025,10 +45097,10 @@ function motesLoop(t) {
 }
 
 
-const BAKE = { ver: 0, q: [], busy: false, px: 0, n: 0, cap: 16e6, one: 4.5e6, plan: 0, hold: false, pg: false, vis: 0 }; /* v22：合计封顶 2400 万 → 1600 万像素（裁掉够不着的部分以后，手机上实际只用到一半左右） */
+const BAKE = { ver: 0, q: [], busy: false, px: 0, n: 0, cap: OPT.life ? 8e6 : 16e6, one: OPT.life ? 3e6 : 4.5e6, plan: 0, hold: false, pg: false, vis: 0 }; /* v22：合计封顶 2400 万 → 1600 万像素（裁掉够不着的部分以后，手机上实际只用到一半左右） */
 function bakeK(c) {
   if (c.id === 'haze' || /mist/.test(c.cls || '')) return 0.75;
-  const z = c.Zr, k0 = z <= 2 ? 2 : z <= 3.6 ? 1.5 : 1.25, k = Math.min(c.kh || k0, Math.max(1, V.dpr)); /* v451-p 景片可自带 kh：离镜头远但细节多的（床头柜摆件、洋装）单独按 2 倍存 */
+  const z = c.Zr, k0 = z <= 2 ? 2 : z <= 3.6 ? 1.5 : 1.25, k = Math.min(c.kh || k0, Math.max(1, OPT.life ? Math.min(V.dpr, 1.5) : V.dpr)); /* v451-p 景片可自带 kh：离镜头远但细节多的（床头柜摆件、洋装）单独按 2 倍存 */
   return c.id === 'back' ? k * (V.theme === 'N' && wxNow().fog && !NOIR() ? 0.55 : 0.8) : k;
 }
 
@@ -45046,31 +45118,35 @@ function bcOpen() {
   if (BC.db || !BC.ok) return Promise.resolve(BC.db);
   if (!BC.opening) BC.opening = new Promise(res => { try { const rq = indexedDB.open('IB_GardenBake', 1);
     rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('card')) d.createObjectStore('card', { keyPath: 'k' }); if (!d.objectStoreNames.contains('set')) d.createObjectStore('set', { keyPath: 'key' }); };
-    rq.onsuccess = () => { BC.db = rq.result; res(BC.db); }; rq.onerror = rq.onblocked = () => { BC.ok = false; res(null); };
+    rq.onsuccess = () => { if (GDAPI.dead) { rq.result.close(); res(null); return; } BC.db = rq.result; res(BC.db); }; rq.onerror = rq.onblocked = () => { BC.ok = false; res(null); };
   } catch (e) { BC.ok = false; res(null); } });
   return BC.opening;
 }
-function bcKey(th) { th = th || V.theme; return ['g30', /* v462-p 茶桌换了花瓶、幻梦暗色的天重画 */  th, V.wx === 'reve' ? (th === 'L' ? 'reve6' : 'reve5') /* v484-p 明亮幻梦回廊、房间都换了色调，本机存的旧图不再用；暗色仍是 reve5 */ /* 手机端 v631：地面水波纹；手机端 v630：第四稿；手机端 v629：第三稿 */ : V.wx === 'foret' ? 'foret10'  : V.wx === 'dawn' ? (th === 'L' && !V.room ? 'dawn5' : 'dawn4') /* v448-p 暗色湖往下延长、残月回原高度；v447-p 暗色加星、挪月；v446-p 清晨明亮版重画，本机存的旧图不再用 */ : th === 'N' && V.wx === 'vide' ? 'vide-k3' /* 暗潮：暗色 + 虚空整套另画，旧的暗色虚空位图不再用；明亮清晨的回廊压了色调，换 dawn5（房间、暗色清晨仍是 dawn4） */ : V.wx, V.weather.kind, /* 手机端 v628：幻梦重画过，本机存的 v627 幻梦位图不再拿来用；其余四景的缓存照用 */ V.glass ? 1 : 0, V.mode, Math.round(V.w), Math.round(V.h), Math.round(V.dpr * 100), V.single ? 1 : 0, RT.classList.contains('nodepth') ? 1 : 0].concat(V.room ? ['room|' + ROOM.BUILD + (ROOM.R3 === 'gaming' ? '-arcade2' : '') + '|' + ROOM.R3 + '|' + ROOM.T + (OPT.seat ? '|seat2|' + Math.round(V.f) + '|' + Math.round(V.yh) + (OPT.seat.wide ? '|w' : '') : '')] : []).join('|'); } /* v468-p 夜曲坐在琴前那一份：键里带 seat、焦距、地平线；房间原来的键一字不变 */
+function bcKey(th) { th = th || V.theme; return ['g30', 'safe1', /* v462-p 茶桌换了花瓶、幻梦暗色的天重画 */  th, V.wx === 'reve' ? (th === 'L' ? 'reve6' : 'reve5') /* v484-p 明亮幻梦回廊、房间都换了色调，本机存的旧图不再用；暗色仍是 reve5 */ /* 手机端 v631：地面水波纹；手机端 v630：第四稿；手机端 v629：第三稿 */ : V.wx === 'foret' ? 'foret10'  : V.wx === 'dawn' ? (th === 'L' && !V.room ? 'dawn5' : 'dawn4') /* v448-p 暗色湖往下延长、残月回原高度；v447-p 暗色加星、挪月；v446-p 清晨明亮版重画，本机存的旧图不再用 */ : th === 'N' && V.wx === 'vide' ? 'vide-k3' /* 暗潮：暗色 + 虚空整套另画，旧的暗色虚空位图不再用；明亮清晨的回廊压了色调，换 dawn5（房间、暗色清晨仍是 dawn4） */ : V.wx, V.weather.kind, /* 手机端 v628：幻梦重画过，本机存的 v627 幻梦位图不再拿来用；其余四景的缓存照用 */ V.glass ? 1 : 0, V.mode, Math.round(V.w), Math.round(V.h), Math.round(V.dpr * 100), V.single ? 1 : 0, RT.classList.contains('nodepth') ? 1 : 0].concat(V.room ? [(OPT.life ? 'life|' : '') + 'room|' + ROOM.BUILD + (ROOM.R3 === 'gaming' ? '-arcade2' : '') + '|' + ROOM.R3 + '|' + ROOM.T + (OPT.seat ? '|seat2|' + Math.round(V.f) + '|' + Math.round(V.yh) + (OPT.seat.wide ? '|w' : '') : '')] : []).join('|'); } /* v468-p 夜曲坐在琴前那一份：键里带 seat、焦距、地平线；房间原来的键一字不变 */
 function bcLoad(key) {
   if (BC.mem && BC.mem.key === key) { const m = BC.mem.map; BC.mem = null; return Promise.resolve(m); } /* 另一种明暗那一套已经预读在内存里 */
   return bcLoadDb(key);
 }
 
-function bcPrefetch() { if (!BC.ok || BC.puts.length || BUILD.busy) return; const o = bcKey(V.theme === 'N' ? 'L' : 'N'); if (BC.mem && BC.mem.key === o) return; bcLoadDb(o).then(m => { if (m.size && !BUILD.busy) BC.mem = { key: o, map: m }; }); }
+function bcPrefetch() { if (GDAPI.dead || OPT.life || !BC.ok || BC.puts.length || BUILD.busy) return; const o = bcKey(V.theme === 'N' ? 'L' : 'N'); if (BC.mem && BC.mem.key === o) return; bcLoadDb(o).then(m => { if (m.size && !BUILD.busy) BC.mem = { key: o, map: m }; }); }
 function bcLoadDb(key) {
   return bcOpen().then(db => new Promise(res => {
     const m = new Map(); if (!db) return res(m);
     try { const tx = db.transaction(['set', 'card'], 'readwrite'), ss = tx.objectStore('set'), cs = tx.objectStore('card'), g = ss.get(key);
-      g.onsuccess = () => { const s = g.result; if (!s) return; s.t = Date.now(); ss.put(s); s.ids.forEach(id => { const r = cs.get(key + '#' + id); r.onsuccess = () => { if (r.result && r.result.blob) m.set(id, r.result); }; }); };
+      g.onsuccess = () => { const s = g.result; if (!s) return; if (!Array.isArray(s.ids)) return; s.t = Date.now(); ss.put(s); s.ids.forEach(id => { const r = cs.get(key + '#' + id); r.onsuccess = () => { const v = r.result;
+          if (v && v.blob && v.blob.size && v.id === id && v.cw > 0 && v.ch > 0 &&
+              v.cw * v.ch <= BAKE.one + 10000 && Array.isArray(v.r) && v.r.length >= 4 &&
+              v.r.every(Number.isFinite) && v.r[2] > 0 && v.r[3] > 0) m.set(id, v); }; }); };
       tx.oncomplete = () => res(m); tx.onerror = tx.onabort = () => res(new Map());
     } catch (e) { res(new Map()); }
   }));
 }
 function bcPut(key, c, cv, rec) { if (!BC.ok) return; BC.puts.push({ key, id: c.id, cv, rec }); clearTimeout(BC.t); BC.t = setTimeout(bcFlush, 500); }
-function bcFlush() { /* 全部建完、烘完、手没在滑的时候再转 WebP、存进去（转码在后台排着做） */
+function bcFlush() {
+  if (GDAPI.dead) return; /* 全部建完、烘完、手没在滑的时候再转 WebP、存进去（转码在后台排着做） */
   if (BUILD.busy || drag || anim || IC.drag) { BC.t = setTimeout(bcFlush, 400); return; } /* 只在建景、手在滑的时候让开 */
   const it = BC.puts.shift(); if (!it) { clearTimeout(BC.pt); BC.pt = setTimeout(bcPrefetch, 1500); return; }
-  try { const lg = BC.lg; it.cv.toBlob(blob => { if (blob && lg === BC.lg) bcWrite(it.key, it.id, Object.assign({ blob }, it.rec)); BC.t = setTimeout(bcFlush, 0); }, 'image/webp', 0.92); }  catch (e) { BC.t = setTimeout(bcFlush, 0); }
+  try { const lg = BC.lg; it.cv.toBlob(blob => { if (GDAPI.dead) return; if (blob && lg === BC.lg) bcWrite(it.key, it.id, Object.assign({ blob }, it.rec)); BC.t = setTimeout(bcFlush, 0); }, 'image/webp', 0.92); }  catch (e) { BC.t = setTimeout(bcFlush, 0); }
 }
 function bcWrite(key, id, rec) {
   bcOpen().then(db => { if (!db) return; try {
@@ -45090,26 +45166,68 @@ function cardPlace(c) {
   c.el.innerHTML = ''; c.refX = c.screen ? 0 : (V.single ? V.rest : c.home);
   const cam = CAM(c.refX + (c.xoff && !V.single ? c.xoff : 0)); c.extraX = V.single && c.frame ? c.frame(cam) : 0;
 }
-function bakePushRec(c, rec) { 
-  const r = rec.r, w = r[2], ver = BAKE.ver; BAKE.plan += rec.cw * rec.ch;
-  const tx = -(V.camX - c.refX) * V.f / (c.Zr + V.d) + (c.extraX || 0), vis = r[0] + tx < V.w && r[0] + w + tx > 0;
-  if (vis) BAKE.vis++; BAKE.rec++;
-  const go = () => (rec.bp || (rec.bp = createImageBitmap(rec.blob))).then(bmp => {
-    if (ver !== BAKE.ver) { try { bmp.close(); } catch (e) { } return; }
-    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; cv.className = rec.cls; cv.style.cssText = rec.css;
-    const x = cv.getContext('bitmaprenderer'); if (x) x.transferFromImageBitmap(bmp); else { cv.getContext('2d').drawImage(bmp, 0, 0); try { bmp.close(); } catch (e) { } }
-    c.el.innerHTML = ''; c.el.appendChild(cv); BAKE.px += cv.width * cv.height; BAKE.n++; BC.hits++; c.el.classList.remove('hold');
-  }, () => { if (ver !== BAKE.ver) return; BC.miss++; buildCard(c); const nb = bakeItem(c); if (nb) { nb.vis = vis; if (vis) { BAKE.vis++; BAKE.q.unshift(nb); } else BAKE.q.push(nb); } })
-    .then(() => { if (ver !== BAKE.ver) return; BAKE.rec--; if (vis) BAKE.vis--; bakeKick(); });
+// A cached layer is only usable after decoding AND drawing succeed.
+function readBitmap(blob) {
+  return new Promise((resolve, reject) => {
+    let expired = false;
+    const timer = setTimeout(() => { expired = true; reject(Error('Image decode timed out')); }, 1050);
+    Promise.resolve().then(() => createImageBitmap(blob)).then(bitmap => {
+      clearTimeout(timer);
+      if (expired) bitmap.close(); else resolve(bitmap);
+    }, error => { clearTimeout(timer); reject(error); });
+  });
+}
+function bakePushRec(c, rec) {
+  const r = rec.r, ver = BAKE.ver;
+  const tx = -(V.camX - c.refX) * V.f / (c.Zr + V.d) + (c.extraX || 0);
+  const vis = r[0] + tx < V.w && r[0] + r[2] + tx > 0;
+  const current = () => ver === BAKE.ver && !GDAPI.dead;
+  BAKE.plan += rec.cw * rec.ch;
+  if (vis) BAKE.vis++;
+  BAKE.rec++;
+  const go = async () => {
+    if (!current()) return;
+    let bitmap;
+    try {
+      if (BC.decodeFailed) throw Error('Rebuilding from original');
+      bitmap = await readBitmap(rec.blob);
+      if (!current()) return;
+      if (bitmap.width !== rec.cw || bitmap.height !== rec.ch) throw Error('Invalid dimensions');
+      const cv = document.createElement('canvas');
+      cv.width = bitmap.width; cv.height = bitmap.height;
+      cv.className = rec.cls; cv.style.cssText = rec.css;
+      // A normal 2D copy also works in WebViews with incomplete bitmaprenderer support.
+      const x = cv.getContext('2d');
+      x.drawImage(bitmap, 0, 0);
+      if (x.isContextLost?.()) throw Error('Lost context');
+      c.el.replaceChildren(cv);
+      BAKE.px += cv.width * cv.height; BAKE.n++; BC.hits++;
+    } catch (error) {
+      if (!current()) return;
+      if (error.message === 'Image decode timed out') BC.decodeFailed = true;
+      BC.miss++; BAKE.plan -= rec.cw * rec.ch;
+      // Restore the visible vector first, then try to replace it with a fresh bitmap.
+      try { buildCard(c); bakePush(c); }
+      catch (e) { console.warn('Failed to rebuild room layer', c.id, e); }
+    } finally {
+      try { bitmap?.close(); } catch (e) { }
+      if (current()) {
+        c.el.classList.remove('hold');
+        BAKE.rec--; if (vis) BAKE.vis--;
+        bakeKick();
+      }
+    }
+  };
   if (vis) go(); else BC.lazy.push(go);
 }
+
 function bcLazy() { const ver = BAKE.ver; while (BC.lazyN < 2 && BC.lazy.length) { BC.lazyN++; BC.lazy.shift()().then(() => { if (ver !== BAKE.ver) return; BC.lazyN--; bcLazy(); }); } }
 /* 纱一开始淡入就去读这一套、先解画面里那几张（跟纱淡入那 0.18 秒叠在一起） */
 function bcWarm() {
-  const key = bcKey(), p = bcLoad(key).then(m => { m.forEach((rec, id) => { const c = CARDS.find(x => x.id === id); if (!c || !bakeable(c) || rec.bp) return; const ref = c.screen ? 0 : (V.single ? V.rest : c.home), tx = -(V.camX - ref) * V.f / (c.Zr + V.d);
-    if (rec.r[0] + tx < V.w && rec.r[0] + rec.r[2] + tx > 0) { rec.bp = createImageBitmap(rec.blob); rec.bp.catch(() => { }); } }); return m; });
-  BC.pf = { key, p };
+  const key = bcKey();
+  BC.pf = { key, p: bcLoad(key) };
 }
+
 function bakeItem(c) {
   const svg = c.el.querySelector(':scope > svg'); if (!svg) { c.el.classList.remove('hold'); return null; }
   const r = reachRect(c, svg); if (!r) { svg.remove(); c.el.classList.remove('hold'); return null; } /* 整张都在镜头够不着的地方 */
@@ -45128,23 +45246,26 @@ function bakeKick() { if (!BAKE.busy) { BAKE.busy = true; setTimeout(bakeNext, 0
 function bakeSchedule() { bakeKick(); } /* 旧名字留着 */
 
 function pageReady() {
+  if (GDAPI.dead) return;
   clearTimeout(BC.lt); BC.lt = setTimeout(bcLazy, 160); /* v23：揭开以后再解画面外那几张本机存的位图 */
   if (!LOAD.bake) { LOAD.bake = true; loadCheck(); }
   if (VEIL.on && !VEIL.t) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VEIL.on && !VEIL.t && !BUILD.busy && BAKE.pg) veilOff(); }, 30)));
 }
 function settleSet(s) { const G = GDAPI; if (!G || G.settled === s) return; G.settled = s; if (typeof G.onState === 'function') { try { G.onState(s ? 'settled' : 'busy'); } catch (e) { } } }
 function bakeNext() {
+  if (GDAPI.dead) return;
   if (BAKE.hold) { BAKE.busy = false; return; } /* v21 的钩子留着（v22 起接线不再用它：盖着时宿主隐着，替换位图不引起重画） */
   if (!BAKE.pg && !BUILD.busy && BAKE.vis <= 0) { BAKE.pg = true; pageReady(); if (BAKE.q.length) { setTimeout(bakeNext, 450); return; } } /* 揭开那一下先让出主线程（纱 / 加载层淡出那几帧不被后面的烘焙卡住），画面外的再接着烘 */
   if (!BAKE.q.length) { BAKE.busy = false; if (!BUILD.busy && !BAKE.rec) { settleSet(true); clearTimeout(BC.pt); BC.pt = setTimeout(bcPrefetch, 1200); } return; } /* v23：本机读的位图也都换上了才算全部完了；闲下来预读另一种明暗 */
   BAKE.busy = true;
   if (drag || anim || IC.drag) { setTimeout(bakeNext, 150); return; }
-  const b = BAKE.q.shift(), ver = BAKE.ver, go = () => { if (b.vis && ver === BAKE.ver) BAKE.vis--; setTimeout(bakeNext, 16); };
+  const b = BAKE.q.shift(), ver = BAKE.ver, go = () => { if (GDAPI.dead) return; if (b.vis && ver === BAKE.ver) BAKE.vis--; setTimeout(bakeNext, 16); };
   bakeOne(b, ver).then(go, go);
 }
 function bakeOne(b, ver) {
   return new Promise(res => {
-    const { svg, w, h, k, r, c } = b; if (!svg.isConnected) return res();
+    const { svg, w, h, k, r, c } = b; if (!svg.isConnected || GDAPI.dead) return res();
+    if (rasterUnavailable) { c.el.classList.remove('hold'); return res(); }
     const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
     let xml; try { /* v22：按裁好的那一段出图 */
       const ov = [svg.getAttribute('viewBox'), svg.getAttribute('width'), svg.getAttribute('height')];
@@ -45152,15 +45273,15 @@ function bakeOne(b, ver) {
       xml = new XMLSerializer().serializeToString(svg);
       svg.setAttribute('viewBox', ov[0]); svg.setAttribute('width', ov[1]); svg.setAttribute('height', ov[2]);
     } catch (e) { c.el.classList.remove('hold'); return res(); }
-    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' })), img = new Image();
+    let img;
     const done = ok => {
-      URL.revokeObjectURL(url);
       if (ok && ver === BAKE.ver && svg.isConnected) {
         try {
           const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.className = 'bk ' + (svg.getAttribute('class') || '');
           cv.style.cssText = svg.style.cssText; cv.style.left = r[0] + 'px'; cv.style.top = r[1] + 'px'; cv.style.width = w + 'px'; cv.style.height = h + 'px';
           const to = svg.style.transformOrigin, mo = to && to.match(/(-?[\d.]+)px\s+(-?[\d.]+)px/); if (mo) cv.style.transformOrigin = `${F(+mo[1] - (r[0] - r[4]))}px ${F(+mo[2] - (r[1] - r[5]))}px`; /* 秋千：摆动的支点跟着裁切挪 */
           const x = cv.getContext('2d'); x.drawImage(img, 0, 0, cw, ch);
+          if (x.isContextLost?.()) throw Error('Canvas unavailable');
           svg.replaceWith(cv); BAKE.px += cw * ch; BAKE.n++;
           bcPut(BC.key, c, cv, { id: c.id, r, k, cw, ch, cls: cv.className, css: cv.style.cssText }); /* v23：闲下来存进本机 */
         } catch (e) { }
@@ -45168,7 +45289,7 @@ function bakeOne(b, ver) {
       if (ver === BAKE.ver) c.el.classList.remove('hold'); /* v22：烘好（或出图失败、留矢量）才露面；被新一轮顶掉的（ver 变了）不动，新一轮自己管 */
       res();
     };
-    img.onload = () => done(true); img.onerror = () => done(false); img.src = url;
+    renderSVG(xml, image => { img = image; done(!!img); });
   });
 }
 
@@ -45565,12 +45686,43 @@ GDAPI = {
   boot();
   const _set = GDAPI.set.bind(GDAPI);
   let PEND = null; 
-  GDAPI.set = function (o) { o = o || {}; let hl = false; if (Array.isArray(o.hide)) { const hk = o.hide.slice().sort().join(','); if (hk !== IC.hideKey) { IC.hideKey = hk; IC.hidden = new Set(o.hide); hl = true; } } const rest = Object.assign({}, o); delete rest.hide; const any = Object.keys(rest).length > 0; if (GDAPI.paused) { if (any) PEND = Object.assign(PEND || {}, rest); if (hl) GDAPI.relay = true; return Promise.resolve(); } const r = any ? _set(rest) : Promise.resolve(); if (hl) appsLayout(); return r; };
+  GDAPI.set = function (o) { if (GDAPI.dead) return Promise.resolve(); o = o || {}; let hl = false; if (Array.isArray(o.hide)) { const hk = o.hide.slice().sort().join(','); if (hk !== IC.hideKey) { IC.hideKey = hk; IC.hidden = new Set(o.hide); hl = true; } } const rest = Object.assign({}, o); delete rest.hide; const any = Object.keys(rest).length > 0; if (GDAPI.paused) { if (any) PEND = Object.assign(PEND || {}, rest); if (hl) GDAPI.relay = true; return Promise.resolve(); } const r = any ? _set(rest) : Promise.resolve(); if (hl) appsLayout(); return r; };
   
-  GDAPI.pause = function (p) { p = !!p; if (!!GDAPI.paused === p) return; GDAPI.paused = p; RT.classList.toggle('paused', p); applyFx(); if (!p) { const q = PEND; let dirty = GDAPI.dirty; PEND = null; GDAPI.dirty = false; if (dirty && LOAD.built) { const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, m = userMode ? V.mode : autoMode(); if (!(m !== V.mode || Math.abs(W - V.w) / Math.max(1, V.w) > 0.05 || H / V.h > 1.25 || H / V.h < 0.8)) { dirty = false; V.h = H; try { motesCanvasResize(); appsLayout(); } catch (e) { } } }  if (dirty && !userMode) V.mode = autoMode(); GDAPI.resuming = true; try { if (q) _set(dirty ? Object.assign({}, q, { rebuild: true }) : q); else if (dirty) rebuild(); } finally { GDAPI.resuming = false; }  if (GDAPI.relay) { GDAPI.relay = false; appsLayout(); } } };
-  GDAPI.destroy = function () { GDAPI.dead = true; GDAPI.paused = true; try { const keep = new Set(BC.puts.map(it => it.cv)); ROOT.querySelectorAll('canvas').forEach(c => { if (!keep.has(c)) c.width = c.height = 0; }); } catch (e) { } if (V.room) RMX.fogKill(); try { MT.stop = true; cancelAnimationFrame(MT.raf); } catch (e) { } GLs.forEach(q => q[0].removeEventListener(q[1], q[2], q[3])); GLs.length = 0; GLiv.forEach(clearInterval); try { clearInterval(ST.iv); } catch (e) { } };
+  GDAPI.pause = function (p) { p = !!p; if (!!GDAPI.paused === p) return; GDAPI.paused = p; RT.classList.toggle('paused', p); applyFx(); if (!p) { if (GDAPI.floorLost) { GDAPI.floorLost = false; marble(); PEND = Object.assign(PEND || {}, {rebuild:true}); } const q = PEND; let dirty = GDAPI.dirty; PEND = null; GDAPI.dirty = false; if (dirty && LOAD.built) { const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, m = userMode ? V.mode : autoMode(); if (!(m !== V.mode || Math.abs(W - V.w) / Math.max(1, V.w) > 0.05 || H / V.h > 1.25 || H / V.h < 0.8)) { dirty = false; V.h = H; try { motesCanvasResize(); appsLayout(); } catch (e) { } } }  if (dirty && !userMode) V.mode = autoMode(); GDAPI.resuming = true; try { if (q) _set(dirty ? Object.assign({}, q, { rebuild: true }) : q); else if (dirty) rebuild(); } finally { GDAPI.resuming = false; }  if (GDAPI.relay) { GDAPI.relay = false; appsLayout(); } } };
+  GDAPI.destroy = function () {
+    if (GDAPI.dead) return;
+    GDAPI.dead = GDAPI.paused = true;
+    ++BUILD.gen; ++BAKE.ver; clearTimeout(restoreJob);
+    [BUILD.t, VEIL.t, VEIL.fs, LOAD.fs, BC.t, BC.pt, BC.lt].forEach(clearTimeout);
+    BAKE.q.length = BC.lazy.length = BC.puts.length = 0;
+    BC.mem = BC.pf = BC.map = null;
+    try { BC.db?.close(); } catch (e) { }
+    BC.db = null; BC.ok = false;
+    ROOT.querySelectorAll('canvas').forEach(c => { c.width = c.height = 0; });
+    if (V.room) RMX.fogKill(); try { MT.stop = true; cancelAnimationFrame(MT.raf); } catch (e) { } GLs.forEach(q => q[0].removeEventListener(q[1], q[2], q[3])); GLs.length = 0; GLiv.forEach(clearInterval); try { clearInterval(ST.iv); } catch (e) { } };
   
-  { let gt = 0; ROOT.addEventListener('contextlost', () => { BC.puts.length = 0; BC.lg = (BC.lg || 0) + 1; }, true); ROOT.addEventListener('contextrestored', () => { clearTimeout(gt); gt = setTimeout(() => { gt = 0; if (GDAPI.dead) return; try { marble(); rebuild(); } catch (e) { } }, 400); }, true); }
+  // A backgrounded mobile browser can lose a canvas without sending a restore event.
+  let restoreJob = 0, lastRecovery = -Infinity;
+  function recoverCanvas(delay) {
+    clearTimeout(restoreJob);
+    restoreJob = setTimeout(() => {
+      if (GDAPI.dead || performance.now() - lastRecovery < 1800) return;
+      lastRecovery = performance.now();
+      if (GDAPI.paused || document.hidden) { GDAPI.floorLost = true; GDAPI.dirty = true; return; }
+      marble(); GDAPI.set({rebuild:true});
+    }, delay);
+  }
+  ROOT.addEventListener('contextlost', () => {
+    if (GDAPI.dead) return;
+    BC.puts.length = 0; BC.lg = (BC.lg || 0) + 1;
+    recoverCanvas(1100);
+  }, true);
+  ROOT.addEventListener('contextrestored', () => recoverCanvas(220), true);
+  GLd('visibilitychange', () => {
+    if (!document.hidden && !GDAPI.paused && GDAPI.floorLost) {
+      GDAPI.floorLost = false; marble(); GDAPI.set({rebuild:true});
+    }
+  });
   return GDAPI;
 };
 window.IBGardenCSS = ":host{all:initial}\n.gd-r{\n--bg:#e7ddf3;--tx:#381166;--tx2:#6c4699;--tx3:#9c84b8;--acc:#6d30c1;--glass:rgba(255,255,255,0.42);--glass-line:rgba(255,255,255,0.74);--glass-shadow:0 10px 36px rgba(135,102,175,0.14);\n--lab:#4e2680;--lglow:rgba(255,255,255,0.95);--veil:#ebe3f6;--chip:rgba(255,255,255,0.55);color-scheme:light}\n\n\n.gd-r.day{--bg:#e7ddf3;--tx:#381166;--tx2:#6c4699;--tx3:#9c84b8;--acc:#6d30c1;--glass:rgba(255,255,255,0.42);--glass-line:rgba(255,255,255,0.74);--glass-shadow:0 10px 36px rgba(135,102,175,0.14);--lab:#4e2680;--lglow:rgba(255,255,255,0.95);--veil:#ebe3f6;--chip:rgba(255,255,255,0.55);color-scheme:light}\n/* */.gd-r.night{--bg:#1b0f29;--tx:#e2d8ee;--tx2:#beadd0;--tx3:#9c85b6;--acc:#9f79d9;--glass:rgba(57,33,83,0.46);--glass-line:rgba(194,164,229,0.26);--glass-shadow:0 10px 36px rgba(0,0,0,0.32);--lab:#ece2f8;--lglow:rgba(167,117,225,0.8);--veil:#1a0d29;--chip:rgba(212,191,238,0.34);color-scheme:dark}\n.gd-r{height:100%;margin:0}\n\n.gd-r{background:var(--bg);color:var(--tx);overflow:hidden;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}\n#stage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--bg)}\n@media (min-aspect-ratio: 13/5){#stage{max-width:calc(100vh * 2.6);margin:0 auto}} /* v14：32:9 那种超宽屏把画面收到 2.6:1，两边留底色（再宽，场景两头就露出来了，3D 地面也画不对） */\n/* v14：手机横屏（矮）——顶栏、底栏、按钮都收紧一点，给画面让出高度 */\n@media (max-height: 500px) and (orientation: landscape){#topbar{top:6px;height:40px}#theme-drop{top:12px}#tabs{height:50px;bottom:6px;border-radius:20px}.tab{font-size:10.5px;gap:2px}.tab svg{width:18px;height:18px}#dots{bottom:56px}#vseg,#vtog{bottom:60px}#vwx{bottom:92px}#pname{top:52px}#pname em{font-size:18px}#pname span{font-size:10px}#clock{top:52px}#clk-t{font-size:20px}#clk-d{font-size:10px}.lab .fr{font-size:14px}.lab .zh{font-size:9.5px}}\n#world{position:absolute;inset:0}\n.card{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;pointer-events:none}\n.card.hold,#beams.hold,#fov.hold{visibility:hidden} /* v22：烘成位图之前不露面——带模糊的矢量景片一露面，手机就要现画几百兆的瓦片，画不完的那块就闪 */\n.card>.dcw{position:absolute;overflow:visible}.dcw>svg{position:absolute;display:block;overflow:visible} /* v22：捕梦网外框（整只摆）+ 三根羽毛各一枚小 SVG（各自晃，走合成层，不再每帧重画） */\n#beams canvas{position:absolute;display:block}\n.card>svg{position:absolute;display:block;overflow:visible}\n.card.scr{mix-blend-mode:screen}\n.card>canvas.wis{position:absolute;display:block;animation:wsw 8s ease-in-out infinite alternate;will-change:transform}\n@keyframes wsw{from{transform:rotate(var(--a0,-.35deg))}to{transform:rotate(var(--a1,.4deg))}}\n#wx{position:absolute;inset:0;pointer-events:none}\n#floor3d{position:absolute;inset:0;overflow:hidden;pointer-events:none}\n#fplane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;overflow:hidden;background:#eae2f4}\n.gd-r.night #fplane{background:#533774}\n#fplane canvas,#fov,#fsheen{position:absolute;left:0;top:0;width:100%;height:var(--fh,100%);display:block}#fplane>#fsheen{width:12.5%;height:calc(var(--fh,100%) / 8);transform:scale(8);transform-origin:0 0;will-change:transform}/* 手机端 v703（用户 2026-11-13：特效全开时偶尔钢琴下整块地板闪白）：地面平面的底色和这层反光原来都要按手机清晰度把整张 3D 平面铺成位图，几十兆显存、一重画就重铺七十多块，铺不完的块浏览器用白色顶上。底色改纯色（底下本来就被不透明的大理石整张盖住），反光缩成八分之一再放大八倍（渐变都按百分比画，样子不变），瓦片从二十来块降到一两块 */\n#fflat{position:absolute;left:0;top:0;display:block;pointer-events:none}\n.gd-r.solo .card{will-change:auto} /* v14：一屏看全时景片不动，不再每张都强制单独一层——超宽屏上层太多，浏览器会撤掉一部分层，撤下来的画在地面底下就看不见了 */#floor3d.flat #fplane,#floor3d:not(.flat) #fflat{display:none} /* v14：一屏看全时地面是一张贴好的平面画布（见 flatFloor） */\n#fov svg{width:100%;height:100%;display:block}\n.gd-r.night #mL,.gd-r.day #mN{display:none}.tg[data-id=gcurt] .md svg .f,.gd-r.nocurt .tg[data-id=gcurt] .md svg .n,.gd-r.glz .tg[data-id=gglass] .md svg .f,.gd-r:not(.glz) .tg[data-id=gglass] .md svg .n{display:none}.gd-r.nocurt .tg[data-id=gcurt] .md svg .f{display:inline}.gd-r.noir .kdyn{opacity:0;animation:kdy 26s ease-in-out infinite alternate}.gd-r.noir .kdyn.kd2{animation-delay:-7s}\n@keyframes kdy{0%,8%{opacity:0}92%,100%{opacity:1}}\n.gd-r.paused .kdyn{animation-play-state:paused}\n.gd-r.rm .kdyn{animation:none;opacity:0;visibility:hidden}\n@media (prefers-reduced-motion: reduce){.gd-r .kdyn{animation:none!important;opacity:0;visibility:hidden}}\n.gd-r #mK{display:none}\n.gd-r.noir #mK{display:block}.gd-r.noir #mN{display:none}\n.gd-r.noir #fplane{background:#100818}\n.gd-r.night.noir #fsheen{background:linear-gradient(180deg,rgba(170,117,225,.09) 0%,rgba(161,109,216,.03) 18%,rgba(161,109,216,0) 46%)!important}\n.gd-r.night.noir #grade{background:radial-gradient(120% 78% at 50% 44%,rgba(4,0,8,0) 46%,rgba(4,0,8,.6) 100%),linear-gradient(180deg,rgba(5,1,9,.72) 0%,rgba(5,1,9,.3) 10%,rgba(5,1,9,0) 24%),linear-gradient(0deg,rgba(5,1,9,.72) 0%,rgba(5,1,9,0) 26%)!important}\n.gd-r.room.night.noir #grade{background:radial-gradient(120% 80% at 50% 46%,rgba(4,0,8,0) 48%,rgba(4,0,8,.55) 100%),linear-gradient(180deg,rgba(5,1,9,.3) 0%,rgba(5,1,9,.08) 8%,rgba(5,1,9,0) 15%),linear-gradient(0deg,rgba(5,1,9,.7) 0%,rgba(5,1,9,0) 24%)!important}.gd-r.day.cdawn #fsheen{background:linear-gradient(180deg,rgba(142,103,186,.1),rgba(118,74,167,.15)),linear-gradient(180deg,rgba(236,221,255,.5) 0%,rgba(236,221,255,.26) 12%,rgba(236,221,255,.09) 40%,rgba(236,221,255,0) 72%)}\n.gd-r.day.rve #mL{filter:hue-rotate(14deg) saturate(1.05)}\n#fsheen{background:linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.34) 12%,rgba(255,255,255,.12) 40%,rgba(255,255,255,0) 72%)}\n.gd-r.night #fsheen{background:linear-gradient(180deg,rgba(189,150,235,.3) 0%,rgba(189,150,235,.12) 22%,rgba(189,150,235,0) 64%)}\n.fold{position:absolute;transform-origin:50% 0;animation:fold 7s ease-in-out infinite alternate;will-change:transform}\n.fold .hem{position:absolute;left:0;right:0;bottom:-3px;height:7px;background:radial-gradient(circle at 50% 0,rgba(255,255,255,.75) 2.2px,transparent 2.6px) 0 0/6px 7px repeat-x}\n.gd-r.night .fold .hem{background:radial-gradient(circle at 50% 0,rgba(216,193,244,.5) 2.2px,transparent 2.6px) 0 0/6px 7px repeat-x}\n@keyframes fold{from{transform:rotate(var(--r0)) skewX(var(--k0)) scaleX(var(--s0))}to{transform:rotate(var(--r1)) skewX(var(--k1)) scaleX(var(--s1))}}\n.rod{position:absolute;overflow:visible}\n.swy{animation:swy 6.5s ease-in-out infinite alternate}.swy2{animation:swy2 6.5s ease-in-out infinite alternate}\n@keyframes swy{from{transform:rotate(-0.4deg)}to{transform:rotate(0.4deg)}}@keyframes swy2{from{transform:rotate(0.4deg)}to{transform:rotate(-0.4deg)}}\n.card.mist>svg{animation:mist 46s ease-in-out infinite alternate}@keyframes mist{from{transform:translateX(-26px)}to{transform:translateX(26px)}}\n.gd-r.rm .fold,.gd-r.rm .swy,.gd-r.rm .swy2,.gd-r.rm .card.mist>svg,.gd-r.rm .card>canvas.wis{animation:none}\n#beams{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}\n#beams svg{position:absolute;display:block}\n#motes{position:absolute;left:0;top:0;pointer-events:none}\n#grade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(239,231,250,.74) 0%,rgba(239,231,250,.34) 8%,rgba(239,231,250,0) 19%),linear-gradient(0deg,rgba(228,216,243,.55) 0%,rgba(228,216,243,0) 14%),radial-gradient(130% 90% at 50% 46%,rgba(114,79,155,0) 58%,rgba(114,79,155,.16) 100%)}\n.gd-r.night #grade{background:radial-gradient(95% 62% at 56% 40%,rgba(160,125,200,.17) 0%,rgba(160,125,200,.07) 46%,rgba(160,125,200,0) 76%),linear-gradient(180deg,rgba(19,9,30,.82) 0%,rgba(19,9,30,.45) 9%,rgba(19,9,30,0) 22%),linear-gradient(0deg,rgba(17,8,26,.55) 0%,rgba(17,8,26,0) 16%),radial-gradient(130% 90% at 50% 46%,rgba(9,2,16,0) 52%,rgba(9,2,16,.45) 100%)} /* v8：最上面多一层以月亮为中心的淡蓝月光雾，把整张画的色调统一起来（不加颗粒） */\n.gd-r.night.vnd #grade{background:radial-gradient(120% 70% at 50% 34%,rgba(140,109,175,.08) 0%,rgba(140,109,175,.03) 50%,rgba(140,109,175,0) 78%),linear-gradient(180deg,rgba(11,4,18,.86) 0%,rgba(11,4,18,.5) 10%,rgba(11,4,18,.08) 26%),linear-gradient(0deg,rgba(8,3,14,.66) 0%,rgba(8,3,14,0) 22%),radial-gradient(120% 85% at 50% 48%,rgba(7,2,12,.16) 40%,rgba(7,2,12,.62) 100%),linear-gradient(rgba(14,6,22,.22),rgba(14,6,22,.22))} /* v11：虚空的夜没有月亮，光雾不偏向哪边；v12：整片再压暗、四角更沉，像夜里靠在窗台边往外看 */\n.gd-r.night.vnd:not(.nodepth) #c-back>svg{filter:blur(1.5px)}.gd-r.night.vnd:not(.nodepth) #c-alcove>svg{filter:blur(.8px)} /* v12：虚空的夜，后排更糊 */\n#grain{position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background-size:140px 140px}\n.gd-r.night #grain{opacity:0} /* v7：暗色不加颗粒（叠加模式在深色上成了一层磨砂） */\n#veil{position:absolute;inset:0;background:var(--veil);opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:80}\n#veil.on{opacity:1;transition:opacity .17s ease}\n/* 标签：小亮点 + 法文斜体 + 中文 */\n.lab{position:absolute;transform:translate(-4px,-50%);display:flex;flex-direction:column;align-items:flex-start;padding:4px 0 4px 15px;margin:0;background:none;border:0;color:var(--lab);cursor:pointer;pointer-events:auto;text-align:left;transition:opacity .3s;white-space:nowrap}\n.lab .dot{position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(112,68,166,.3),0 0 9px 2px rgba(255,255,255,.95)}\n.gd-r.night .lab .dot{box-shadow:0 0 0 1px rgba(220,191,254,.35),0 0 10px 3px rgba(206,165,254,.75)}\n.lab .fr{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:17px;line-height:1.05;text-shadow:0 0 7px var(--lglow),0 0 2px var(--lglow)}\n.lab .zh{font-family:'Noto Serif SC','Songti SC',serif;font-size:10.5px;letter-spacing:.3em;margin-top:3px;opacity:.86;text-shadow:0 0 6px var(--lglow),0 0 2px var(--lglow)}\n.lab.l{align-items:flex-end;padding:4px 15px 4px 0;transform:translate(calc(-100% + 4px),-50%);text-align:right}.lab.l .dot{left:auto;right:0}\n.lab:focus-visible{outline:1.5px solid var(--acc);outline-offset:3px;border-radius:6px}\n.gd-r.nolab .lab{opacity:0;pointer-events:none}\n/* IB 外壳：顶栏、主题键、页名、时间、页点、底栏 */\n.ui{position:absolute;z-index:40}\n.glass{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(20px) saturate(1.55);-webkit-backdrop-filter:blur(20px) saturate(1.55);box-shadow:var(--glass-shadow)}\n#topbar{top:8px;left:10px;right:10px;height:50px;border-radius:17px;display:flex;align-items:center}\n.icon-btn{width:48px;height:100%;border:0;background:none;color:var(--tx2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}\n.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}\n#tb-title{flex:1;text-align:center;font-family:'Raleway','Noto Sans SC',sans-serif;font-weight:400;font-size:0.92rem;color:var(--tx);letter-spacing:.14em}\n#theme-drop{top:19px;right:20px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(198,173,227,.3);background:rgba(255,255,255,.08);color:var(--acc);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:42}\n#theme-drop svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}\n.gd-r.night #theme-drop svg{fill:var(--acc)}.gd-r.day .ib-T3 .nt,.gd-r.night .ib-T3 .dy{display:none}\n#pname{top:72px;left:22px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .5s ease,transform .5s ease}\n#pname.in{opacity:1;transform:none}\n#pname em{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:23px;line-height:1.1;color:var(--tx);text-shadow:0 0 8px var(--lglow)}\n#pname span{display:block;margin-top:3px;font-family:'Noto Serif SC','Songti SC',serif;font-size:11px;letter-spacing:.34em;color:var(--tx2);text-shadow:0 0 6px var(--lglow)}\n#clock{top:72px;right:22px;text-align:right;pointer-events:none}\n#clk-d{display:block;font-family:'Noto Serif SC','Songti SC',serif;font-size:11px;letter-spacing:.2em;color:var(--tx2);text-shadow:0 0 6px var(--lglow)}\n#clk-t{display:block;margin-top:2px;font-family:'Raleway','Noto Sans SC',sans-serif;font-weight:300;font-size:27px;letter-spacing:.05em;color:var(--tx);text-shadow:0 0 8px var(--lglow)}\n#tabs{left:14px;right:14px;bottom:12px;height:64px;border-radius:26px;display:grid;grid-template-columns:repeat(4,1fr)}\n.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--tx2);font-family:'Raleway','Noto Sans SC',sans-serif;font-size:11.5px;letter-spacing:.04em;background:none;border:0;cursor:pointer;padding:0}\n.tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}\n.tab.on{color:var(--tx)}\n#dots{bottom:var(--dots-b,84px);left:50%;transform:translateX(-50%);display:flex}\n#dots button{width:20px;height:20px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}\n#dots button::before{content:'';width:5px;height:5px;border-radius:2.5px;background:var(--chip);box-shadow:0 0 0 1px rgba(126,89,171,.22);transition:width .3s,background .3s}\n#dots button.on::before{width:13px;background:var(--acc)}\n#vseg{left:14px;bottom:84px;height:28px;border-radius:14px;display:flex;padding:2px}\n#vseg button,#vtog button{height:24px;padding:0 11px;border:0;border-radius:12px;background:none;color:var(--tx2);font-size:11.5px;letter-spacing:.12em;cursor:pointer}\n#vseg button.on{background:var(--chip);color:var(--tx)}\n#vtog{right:14px;bottom:84px;height:28px;border-radius:14px;display:flex;padding:2px}\n#vtog button.on{background:var(--chip);color:var(--tx)}\n.gd-r.nodepth .card.depth{display:none}\n#toast{left:50%;bottom:160px;transform:translate(-50%,8px);padding:8px 16px;border-radius:14px;font-size:12.5px;letter-spacing:.08em;color:var(--tx);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}\n#toast.on{opacity:1;transform:translate(-50%,0)}\n.gd-r.far #tabs,.gd-r.far #topbar{max-width:640px;margin:0 auto}\n@media (min-width:700px){#tabs{left:50%;right:auto;width:min(620px,calc(100% - 28px));transform:translateX(-50%)}#topbar{left:50%;right:auto;width:min(640px,calc(100% - 20px));transform:translateX(-50%)}#theme-drop{right:max(20px,calc(50% - 310px))}}\n.gd-r:not(.nodepth) #c-back>svg{filter:blur(.45px)}\n.gd-r.night:not(.nodepth) #c-back>svg{filter:blur(.7px)}\n#vwx{left:14px;bottom:118px;height:28px;border-radius:14px;display:flex;align-items:center;gap:7px;padding:0 13px;color:var(--tx2);font-family:inherit;font-size:11.5px;letter-spacing:.12em;cursor:pointer}\n#vwx b{font-weight:400;color:var(--tx)}\n.prs{animation:prs 7.5s ease-in-out infinite}\n@keyframes prs{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}\n.pgl{opacity:0;transform-box:fill-box;transform-origin:center;animation:pgl 4.8s ease-in-out infinite}\n@keyframes pgl{0%,68%,100%{opacity:0;transform:scale(.3)}80%{opacity:1;transform:scale(1)}90%{opacity:.4;transform:scale(.6)}}\n@media (prefers-reduced-motion: reduce){.prs{animation:none!important}.pgl{animation:none!important;opacity:.55}.lsw,.lgl,.fsw,.jsw,.jst,.card.vglow>canvas{animation:none!important}}\n/* v11：铃兰吊灯随风轻摆（吊得高，比水晶垂坠慢、幅度小）；v12：铃上的白色微光慢慢明暗 */\n.lsw{animation:lsw 10s ease-in-out infinite}\n.lgl{animation:lgl 3.8s ease-in-out infinite}\n/* v14：捕梦网下面的羽毛自己再晃一点 */\n.fsw{transform-box:fill-box;transform-origin:50% 0;animation:fsw 6s ease-in-out infinite}\n@keyframes fsw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}\n@keyframes lgl{0%,100%{opacity:.5}50%{opacity:1}}\n@keyframes lsw{0%,100%{transform:rotate(-.3deg)}50%{transform:rotate(.3deg)}}\n.jsw{animation:prs 9s ease-in-out infinite}\n.jst{transform-box:fill-box;transform-origin:center;animation:jst 3.6s ease-in-out infinite}\n@keyframes jst{0%,100%{opacity:.55;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}\n/* v11：虚空的夜——两层没有中心的冷光，各自慢慢挪、慢慢明暗 */\n.card.vglow>.vg1{animation:vg1 83s ease-in-out infinite alternate;will-change:transform,opacity}\n.card.vglow>.vg2{animation:vg2 67s ease-in-out infinite alternate;will-change:transform,opacity}\n@keyframes vg1{from{transform:translate3d(-44px,0,0);opacity:.72}to{transform:translate3d(46px,-8px,0);opacity:1}}\n@keyframes vg2{from{transform:translate3d(36px,6px,0);opacity:1}to{transform:translate3d(-38px,-5px,0);opacity:.68}}\n/* 手机端 v628：幻梦的白天——两层云纱慢慢飘过、慢慢明暗 */\n.card.cveil>canvas{will-change:transform,opacity}\n.card.cveil>.cv1{animation:cv1 67s ease-in-out infinite alternate}\n.card.cveil>.cv2{animation:cv2 23s ease-in-out infinite alternate}\n.card.cveil>.cv3{animation:cv3 29s ease-in-out infinite alternate}\n@keyframes cv1{from{transform:translate3d(-22px,0,0);opacity:.7}to{transform:translate3d(24px,-4px,0);opacity:1}}\n@keyframes cv2{from{transform:translate3d(-34px,-6px,0)}to{transform:translate3d(30px,8px,0)}}\n@keyframes cv3{from{transform:translate3d(28px,9px,0)}to{transform:translate3d(-36px,-7px,0)}}\n.gd-r.rm .card.cveil>canvas,.gd-r.fx-mid .card.cveil>canvas{animation:none!important}\n/* 手机端 v646：幻梦暗色的星层——亮一点的星按设备倍率另画、几十颗一闪一闪（明暗、缩一点、晃不到 1 px，合成层）；特效中 / 低档、减少动效整层不出 */\n.card.rvs>canvas{position:absolute;display:block}\n.card.rvs>canvas.tw{animation:rvtw 4s ease-in-out infinite alternate;will-change:transform,opacity}\n@keyframes rvtw{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:var(--o,.4);transform:translate3d(var(--jx,0px),var(--jy,0px),0) scale(var(--k,.85))}}\n.gd-r.rm .card.rvs,.gd-r.fx-mid .card.rvs{display:none}\n/* 手机端 v646：幻梦明亮的雾云慢慢呼吸——天空景片放大 2% 再回来、往上浮一点（rvsk），栏杆一带那团珍珠白的光一明一暗（rvB）；特效中 / 低档、减少动效不动 */\n.card.rvb>i{position:absolute;display:block;border-radius:50%;background:radial-gradient(closest-side,rgba(245,232,255,.6),rgba(243,232,250,.24) 55%,rgba(243,232,250,0));opacity:.05;animation:rvb 15s ease-in-out infinite alternate;will-change:transform,opacity}\n@keyframes rvb{from{opacity:.05;transform:scale(.97)}to{opacity:.72;transform:scale(1.05)}}\n.gd-r.rm .card.rvb,.gd-r.fx-mid .card.rvb{display:none}\n.gd-r.day.rve:not(.rm):not(.fx-mid) #c-sky>canvas,.gd-r.day.rve:not(.rm):not(.fx-mid) #c-sky>svg{animation:rvsk 26s ease-in-out infinite alternate;transform-origin:50% 40%}\n@keyframes rvsk{from{transform:scale(1)}to{transform:scale(1.022) translate3d(0,-3px,0)}}\n@media (prefers-reduced-motion: reduce){.card.rvs,.card.rvb{display:none}#c-sky>canvas,#c-sky>svg{animation:none!important}}\n@media (prefers-reduced-motion: reduce){.card.cveil>canvas{animation:none!important}}\n/* 手机端 v631：幻梦白天地上的水波纹光（#fcau，两张画布往相反方向慢慢挪）；地面那层光泽换珍珠紫 */\n#fcau{position:absolute;left:0;top:0;width:100%;height:var(--fh,100%);pointer-events:none}\n#fcau>canvas{position:absolute;display:block;will-change:transform}\n#fcau>.fc1{animation:fc1 26s ease-in-out infinite alternate}\n#fcau>.fc2{animation:fc2 33s ease-in-out infinite alternate}\n@keyframes fc1{from{transform:translate3d(-26px,-7px,0)}to{transform:translate3d(24px,8px,0)}}\n@keyframes fc2{from{transform:translate3d(22px,9px,0)}to{transform:translate3d(-28px,-6px,0)}}\n.gd-r.rm #fcau>canvas,.gd-r.fx-mid #fcau>canvas{animation:none!important}\n@media (prefers-reduced-motion: reduce){#fcau>canvas{animation:none!important}}\n/* 手机端 v632：树海——近处枝条慢慢摆（借紫藤的 wsw）、两层叶隙光交替明暗、地上两层光斑交替明暗、光束慢慢呼吸；屋里光雾、地面光泽换成树荫下的蓝；特效中 / 低、减少动效时都静止 */\n.card.tshn>canvas{position:absolute;display:block;animation:wsw 9s ease-in-out infinite alternate;will-change:transform}\n.card.tshl>canvas{position:absolute;display:block;will-change:opacity,transform}\n.card.tshl>.sl1{animation:tsl1 7.6s ease-in-out infinite alternate}\n.card.tshl>.sl2{animation:tsl2 9.8s ease-in-out infinite alternate}\n/* 手机端 v642：树海窗外飘下来的叶——落、左右荡（tlf）与翻面（tlr）都在合成层；特效中 / 低档、减少动效时整层不出 */\n.card.tshf>i{position:absolute;display:block;width:0;height:0;opacity:0;animation:tlf 13s ease-in-out infinite;will-change:transform,opacity}\n.card.tshf>i>canvas{position:absolute;display:block;animation:tlr 3s ease-in-out infinite alternate;will-change:transform}\n@keyframes tlf{0%{opacity:0;transform:translate3d(0,0,0)}8%{opacity:var(--op,1)}30%{transform:translate3d(calc(var(--sx,16)*1px + var(--dx,0)*.3px),calc(var(--dy,300)*.3px),0)}55%{transform:translate3d(calc(var(--sx,16)*-.8px + var(--dx,0)*.55px),calc(var(--dy,300)*.55px),0)}80%{opacity:var(--op,1);transform:translate3d(calc(var(--sx,16)*.6px + var(--dx,0)*.8px),calc(var(--dy,300)*.8px),0)}100%{opacity:0;transform:translate3d(calc(var(--dx,0)*1px),calc(var(--dy,300)*1px),0)}}\n@keyframes tlr{from{transform:rotate(var(--r0,-30deg)) rotateX(0deg)}to{transform:rotate(var(--r1,40deg)) rotateX(var(--rx,60deg))}}\n.gd-r.rm .card.tshf,.gd-r.fx-mid .card.tshf{display:none}\n@media (prefers-reduced-motion: reduce){.card.tshf{display:none}}\n@keyframes tsl1{from{opacity:.22;transform:translate3d(-4px,1px,0)}to{opacity:1;transform:translate3d(4px,-2px,0)}}\n@keyframes tsl2{from{opacity:1;transform:translate3d(3px,-1px,0)}to{opacity:.18;transform:translate3d(-4px,2px,0)}}\n#fdap{position:absolute;left:0;top:0;width:100%;height:var(--fh,100%);pointer-events:none}\n#fdap>canvas{position:absolute;display:block;will-change:opacity,transform}\n#fdap>.fd1{animation:tfd1 6.8s ease-in-out infinite alternate}\n#fdap>.fd2{animation:tfd2 8.8s ease-in-out infinite alternate}\n@keyframes tfd1{from{opacity:1;transform:translate3d(-5px,-2px,0)}to{opacity:.28;transform:translate3d(4px,3px,0)}}\n@keyframes tfd2{from{opacity:.28;transform:translate3d(4px,2px,0)}to{opacity:1;transform:translate3d(-5px,-3px,0)}}\n.gd-r.frt #beams:not(.breathe){animation:tshb 13s ease-in-out infinite}\n@keyframes tshb{0%,100%{opacity:var(--gd-beam,1)}50%{opacity:calc(var(--gd-beam,1) * .6)}}\n.gd-r.rm .card.tshn>canvas,.gd-r.fx-mid .card.tshn>canvas,.gd-r.rm .card.tshl>canvas,.gd-r.fx-mid .card.tshl>canvas,.gd-r.rm #fdap>canvas,.gd-r.fx-mid #fdap>canvas,.gd-r.rm.frt #beams,.gd-r.fx-mid.frt #beams{animation:none!important}\n@media (prefers-reduced-motion: reduce){.card.tshn>canvas,.card.tshl>canvas,#fdap>canvas,.gd-r.frt #beams{animation:none!important}}\n.gd-r.day.frt #fsheen{background:linear-gradient(180deg,rgba(236,222,253,.3) 0%,rgba(231,214,250,.14) 12%,rgba(227,210,248,.05) 40%,rgba(227,210,248,0) 72%)}\n.gd-r.night.frt #fsheen{background:linear-gradient(180deg,rgba(170,130,215,.26) 0%,rgba(170,130,215,.1) 22%,rgba(170,130,215,0) 64%)}\n.gd-r.day.frt #grade{background:radial-gradient(80% 50% at 52% 24%,rgba(243,232,255,.22) 0%,rgba(243,232,255,0) 70%),linear-gradient(180deg,rgba(190,157,227,.28) 0%,rgba(194,163,231,.1) 10%,rgba(194,163,231,0) 22%),linear-gradient(0deg,rgba(223,203,246,.42) 0%,rgba(223,203,246,0) 16%),radial-gradient(130% 90% at 50% 46%,rgba(100,57,148,0) 58%,rgba(100,57,148,.16) 100%)}\n.gd-r.night.frt #grade{background:radial-gradient(80% 50% at 52% 24%,rgba(162,116,215,.16) 0%,rgba(162,116,215,0) 70%),linear-gradient(180deg,rgba(18,6,32,.8) 0%,rgba(18,6,32,.4) 9%,rgba(18,6,32,0) 22%),linear-gradient(0deg,rgba(15,5,26,.6) 0%,rgba(15,5,26,0) 18%),radial-gradient(130% 90% at 50% 46%,rgba(12,2,22,0) 52%,rgba(12,2,22,.5) 100%)}\n.gd-r.day.rve #fsheen{background:linear-gradient(180deg,rgba(245,228,255,.72) 0%,rgba(239,223,250,.4) 12%,rgba(232,217,248,.16) 40%,rgba(232,217,248,0) 72%)}\n/* 手机端 v628：幻梦的夜没有月亮——屋里那层光雾不偏向月亮，从正中淡淡地亮 */\n.gd-r.night.rve #grade{background:radial-gradient(110% 66% at 68% 36%,rgba(158,120,198,.11) 0%,rgba(148,114,184,.045) 50%,rgba(148,114,184,0) 78%),linear-gradient(180deg,rgba(19,9,30,.82) 0%,rgba(19,9,30,.45) 9%,rgba(19,9,30,0) 22%),linear-gradient(0deg,rgba(12,5,20,.66) 0%,rgba(12,5,20,.34) 14%,rgba(12,5,20,0) 34%),radial-gradient(130% 90% at 50% 46%,rgba(9,2,16,0) 50%,rgba(9,2,16,.56) 100%)}\n/* 手机端 v628：幻梦的白天在云里——光从四面来、带一点蓝灰，屋里也不再是纯白，四角略沉 */\n.gd-r.day.rve #grade{background:radial-gradient(78% 44% at 0% 0%,rgba(200,171,251,.3) 0%,rgba(200,171,251,0) 100%),radial-gradient(78% 44% at 100% 100%,rgba(229,185,254,.28) 0%,rgba(229,185,254,0) 100%),radial-gradient(62% 36% at 100% 0%,rgba(224,189,254,.22) 0%,rgba(224,189,254,0) 100%),radial-gradient(62% 36% at 0% 100%,rgba(207,178,251,.22) 0%,rgba(207,178,251,0) 100%),radial-gradient(95% 55% at 50% 42%,rgba(245,232,255,.1) 0%,rgba(245,232,255,0) 72%),linear-gradient(180deg,rgba(217,198,233,.3) 0%,rgba(217,198,233,.1) 9%,rgba(217,198,233,0) 20%),linear-gradient(0deg,rgba(224,206,235,.42) 0%,rgba(224,206,235,0) 18%),radial-gradient(130% 90% at 50% 46%,rgba(139,115,159,0) 58%,rgba(139,115,159,.12) 100%),linear-gradient(rgba(232,217,243,.08),rgba(232,217,243,.08))}\n.gd-r.rm .lsw,.gd-r.rm .lgl,.gd-r.rm .fsw,.gd-r.rm .card.vglow>canvas{animation:none}\n.gd-r.nodepth #dapl{display:none}\n/* ══ v16 ══ 烘焙位图、散在画面里的图标（景签）、室外天气层、室内天气色调、闪电、读数面板、特效三档 */\n.gd-r{--dots-b:84px}\n.card>canvas.bk{position:absolute;display:block;pointer-events:none}\n.card.mist>canvas.bk{animation:mist 46s ease-in-out infinite alternate}\n.gd-r.rm .card.mist>canvas.bk{animation:none}\n.gd-r.rm .prs,.gd-r.rm .pgl,.gd-r.rm .jsw,.gd-r.rm .jst{animation:none!important}\n/* 中档：只留紫藤与秋千在动，纱帘、水晶、吊灯、捕梦网、星瓶、雾、虚空光都停 */\n.gd-r.fx-mid .fold,.gd-r.fx-mid .prs,.gd-r.fx-mid .pgl,.gd-r.fx-mid .lsw,.gd-r.fx-mid .lgl,.gd-r.fx-mid .fsw,.gd-r.fx-mid .jsw,.gd-r.fx-mid .jst,.gd-r.fx-mid .card.mist>svg,.gd-r.fx-mid .card.mist>canvas.bk,.gd-r.fx-mid .card.vglow>canvas{animation:none!important}\n.gd-r.fx-mid .pgl{opacity:.55}\n\n/* ── 室外天气层（v16）：插在天空 / 远雾后面、地面与栏杆前面——雨、雪、流星、闪电都只在回廊外头；\n   .wv 阴天的天色、.wc 两层慢慢飘的云（或雾天贴着湖面的雾带）、.wf 闪电照亮的天、canvas.wp 雨雪流星 ── */\n#wxo{position:absolute;inset:0;pointer-events:none;overflow:hidden}\n#wxo .wv{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}\n#wxo .wc{position:absolute;left:0;right:0;top:0;overflow:hidden}\n#wxo .wcl{position:absolute;left:0;top:0;animation:wcl 120s linear infinite;will-change:transform}\n#wxo .wcl canvas{display:block}\n@keyframes wcl{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--tw,-1000px),0,0)}}\n#wxo .wf{position:absolute;inset:0;opacity:0;will-change:opacity}\n#wxo canvas.wp{position:absolute;left:0;top:0}\n.gd-r.rm #wxo .wcl{animation-play-state:paused}\n/* 室内：天气给整间屋子的光色（阴天灰一点、雨天冷一点、雪天亮一点）；闪电时屋里也亮一下 */\n#wxg{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease}\n#wxg.breathe{animation:wgb 17s ease-in-out infinite;transition:none}\n@keyframes wgb{0%,100%{opacity:var(--wg,0)}50%{opacity:calc(var(--wg,0) * .2)}}\n#flash{position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity;mix-blend-mode:screen;background:radial-gradient(120% 90% at 50% 18%,rgba(227,202,254,.95),rgba(212,184,242,.45) 60%,rgba(206,176,238,.2))}\n.gd-r.day #flash{mix-blend-mode:normal;background:radial-gradient(120% 90% at 50% 18%,rgba(255,255,255,.85),rgba(239,229,251,.35) 60%,rgba(239,229,251,.12))}\n/* 天光光束：随天气压暗；多云时云走过太阳，光束一阵亮一阵暗 */\n#beams{opacity:var(--gd-beam,1);transition:opacity 1.2s ease}\n#beams.breathe{animation:brth 17s ease-in-out infinite}\n@keyframes brth{0%,100%{opacity:calc(var(--gd-beam,1) * .25)}50%{opacity:var(--gd-beam,1)}}\n.gd-r.rm #beams.breathe,.gd-r.rm #wxg.breathe{animation:none}\n/* 贴地的雾（室内也能飘进来）：CSS 变量 --gd-fog 控浓度 */\n#fogw{position:absolute;inset:0;pointer-events:none;opacity:var(--gd-fog,0);transition:opacity 1.4s ease;background:linear-gradient(0deg,rgba(234,226,244,.9) 0%,rgba(234,226,244,.6) 20%,rgba(234,226,244,.22) 46%,rgba(234,226,244,0) 68%)}\n.gd-r.night #fogw{background:linear-gradient(0deg,rgba(66,40,96,.92) 0%,rgba(66,40,96,.62) 20%,rgba(66,40,96,.24) 46%,rgba(66,40,96,0) 68%)}\n\n/* 时间戳（v16 第二版）：左上页名撤掉；右上三行都是小字，比原来往下挪——美式日期、04:24 · Internal Beyond、梦幻回廊；景签绕开这一块排 */\n#pname{display:none}\n#clock{top:calc(var(--gd-top,58px) + 6.5vh);right:22px}/* v22：再上挪 3vh（用户：时间行往上拉一些）；v19：上挪 1.5vh */\n#clk-d{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:13px;letter-spacing:.03em;color:var(--tx2)}\n#clk-t{display:block;margin-top:3px;white-space:nowrap;line-height:1.15;font-family:'Cormorant Garamond',Georgia,serif;color:var(--tx)}\n#clk-t .tm{font-weight:500;font-size:18.5px;letter-spacing:.03em;font-variant-numeric:lining-nums tabular-nums}\n#clk-t b{font-weight:400;font-size:14px;margin:0 .36em;color:var(--tx3)}\n#clk-t i{font-style:italic;font-weight:600;font-size:15px;letter-spacing:.02em}\n#clk-b{display:block;margin-top:3px;white-space:nowrap;line-height:1.2;color:var(--tx2)}\n#clk-b i{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:13.5px;letter-spacing:.02em;color:var(--tx)}\n#clk-b b{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:13px;margin:0 .34em;color:var(--tx3)}\n#clk-b span{font-family:'Noto Serif SC','Songti SC',serif;font-size:11px;letter-spacing:.14em;margin-right:-.14em}\n#clock span,#clock b,#clock i{text-shadow:0 0 7px var(--lglow),0 0 2px var(--lglow)}\n/* 暗色（第六版）：跟景签同一套颜色——英文与时间 #ece2f8、中文与日期 #e3d6f3、同样的蓝色柔光；字边只贴一道很细的夜色，压在亮的窗框、月亮上也清楚，不再糊成一团 */\n.gd-r.night #clk-d{color:#e3d6f3;font-weight:600}\n.gd-r.night #clk-t,.gd-r.night #clk-b i{color:#ece2f8}\n.gd-r.night #clk-b span{color:#e3d6f3}\n.gd-r.night #clk-t b,.gd-r.night #clk-b b{color:#bea9d6}\n.gd-r.night #clock span,.gd-r.night #clock b,.gd-r.night #clock i{text-shadow:0 0 1px rgba(18,6,30,.9),0 1px 2px rgba(18,6,30,.5),0 0 8px var(--lglow),0 0 3px var(--lglow)}\n/* v21：预建（prep）期间所有动画暂停 */\n.gd-r.prep *,.gd-r.prep *::before,.gd-r.prep *::after{animation-play-state:paused!important}\n/* 关掉窗纱 */\n.gd-r.nocurt #c-curtL,.gd-r.nocurt #c-curtLb,.gd-r.nocurt #c-curtR,.gd-r.nocurt #c-curtRb{display:none}\n\n/* ── 景签（v16 第三版）：回到上一版的圆章（缩小一号）——IB 原图标线稿装进一枚小圆章，细白环、虚线外圈；英文斜体、下面中文错开半格；\n   离镜头近的大一点、亮一点，远的小一点、淡一点；翻页时按各自的深度视差移动、离开本页渐隐 ── */\n#apps{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden}\n.tg{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;will-change:transform;--k:1;--r:calc(10.5px * var(--k))}\n.tg .ti{position:absolute;left:0;top:0;z-index:0;display:flex;align-items:center;gap:calc(5px * var(--k));margin:0;padding:calc(4px * var(--k)) calc(6px * var(--k));border:0;background:none;color:var(--lab);font:inherit;cursor:pointer;pointer-events:auto;white-space:nowrap;transform:translate(calc(-1 * var(--r) - 6px * var(--k)),-50%);-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}\n.tg.l .ti{flex-direction:row-reverse;transform:translate(calc(-100% + var(--r) + 6px * var(--k)),-50%)}\n.tg .md{position:relative;flex:none;width:calc(2 * var(--r));height:calc(2 * var(--r));border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.88),rgba(255,255,255,.4) 56%,rgba(255,255,255,.16));box-shadow:0 0 0 .8px rgba(255,255,255,.95),0 0 0 calc(2.5px * var(--k)) rgba(255,255,255,.2),0 3px 9px rgba(117,78,165,.16);transition:transform .22s ease,box-shadow .22s ease}\n.tg .md::after{content:'';position:absolute;inset:calc(-4px * var(--k));border-radius:50%;border:.7px dashed rgba(255,255,255,.75);pointer-events:none}\n.tg .md svg{width:calc(12.5px * var(--k));height:calc(12.5px * var(--k));stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}\n.tg .spk{display:none;position:absolute;right:calc(-5px * var(--k));top:calc(-5px * var(--k));width:calc(7px * var(--k));height:calc(7px * var(--k));background:rgba(160,120,207,.85);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}\n.tg.sp .spk{display:block}\n.tg .tx{display:flex;flex-direction:column;align-items:flex-start}\n.tg .en{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:calc(16.5px * var(--k));line-height:1.02;letter-spacing:.01em;text-shadow:0 0 8px var(--lglow),0 0 3px var(--lglow),0 0 1px var(--lglow)}\n.tg .zh{font-family:'Noto Serif SC','Songti SC',serif;font-size:calc(9.6px * var(--k));line-height:1.1;letter-spacing:.3em;margin-top:calc(3px * var(--k));padding-left:calc(12px * var(--k));opacity:.92;text-shadow:0 0 6px var(--lglow),0 0 2px var(--lglow)}\n.tg.l .tx{align-items:flex-end}\n.tg.l .zh{padding-left:0;padding-right:calc(12px * var(--k));margin-right:-.3em}\n.tg.far .ti{opacity:.84}\n.tg.far .md::after{display:none}\n.tg .ti:active .md,.tg.hold .md{transform:scale(.92)}\n.tg.lift .md{transform:scale(1.2);box-shadow:0 0 0 .8px #fff,0 0 0 calc(3.5px * var(--k)) rgba(255,255,255,.3),0 10px 24px rgba(91,49,142,.3)}\n.tg .ti:focus-visible{outline:none}\n.tg .ti:focus-visible .md{outline:1.5px solid var(--acc);outline-offset:calc(6px * var(--k))}\n.gd-r.night .tg .md{background:radial-gradient(circle at 35% 28%,rgba(216,189,246,.36),rgba(108,71,151,.32) 56%,rgba(63,36,93,.46));box-shadow:0 0 0 .8px rgba(222,198,251,.66),0 0 0 calc(2.5px * var(--k)) rgba(192,150,239,.12),0 0 12px rgba(186,141,239,.26)}\n.gd-r.night .tg .md::after{border-color:rgba(214,183,249,.45)}\n.gd-r.night .tg .spk{background:rgba(236,221,255,.92)}\n.gd-r.night .tg.far .ti{opacity:.92}\n.gd-r.night .tg.lift .md{box-shadow:0 0 0 .8px rgba(229,208,255,.9),0 0 0 calc(3.5px * var(--k)) rgba(192,150,239,.2),0 0 22px rgba(192,150,239,.45)}\n\n/* 左下一枚圆键 → 设置面板：窗外、随时辰、天气、强度、镜头、纵深、特效、读数 */\n#gd-btn{left:14px;bottom:var(--dots-b);width:30px;height:30px;border-radius:50%;padding:0;color:var(--tx2);display:flex;align-items:center;justify-content:center;cursor:pointer}\n#gd-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}\n#gd-btn.on{color:var(--tx);background:var(--chip)}\n#gd-panel{left:14px;bottom:calc(var(--dots-b) + 40px);width:min(300px,calc(100% - 28px));border-radius:18px;padding:10px 12px 8px;z-index:46;opacity:0;transform:translateY(8px) scale(.98);transform-origin:0 100%;pointer-events:none;transition:opacity .22s ease,transform .22s ease}\n#gd-panel.open{opacity:1;transform:none;pointer-events:auto}\n#r3p{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.22)}#gd-panel.r3gaming #r3p{display:block}\n#gd-panel.r3gaming{max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}\n\n.gp-row{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 0}\n.gp-row>span{flex:none;width:50px;font-family:'Noto Serif SC','Songti SC',serif;font-size:11px;letter-spacing:.12em;color:var(--tx2)}\n.gp-seg{display:flex;flex-wrap:wrap;gap:3px;flex:1}\n.gp-seg button{height:22px;padding:0 9px;border:0;border-radius:11px;background:none;color:var(--tx2);font-size:11px;letter-spacing:.06em;cursor:pointer;font-family:inherit}\n.gp-seg button.on{background:var(--chip);color:var(--tx)}\n.gp-seg button:focus-visible{outline:1.5px solid var(--acc)}\n.gp-note{font-size:10px;letter-spacing:.06em;color:var(--tx3);padding:2px 0 0;line-height:1.5}\n/* 读数面板：右上日期底下 */\n#stats{top:calc(var(--gd-top,58px) + 6.5vh + 72px);right:22px;padding:7px 10px;border-radius:12px;font-family:'Raleway','Noto Sans SC',sans-serif;font-size:10.5px;letter-spacing:.04em;line-height:1.55;color:var(--tx2);text-align:right;pointer-events:none;display:none;white-space:pre;z-index:45}\n#stats.on{display:block}\n#stats b{font-weight:400;color:var(--tx)}\n@media (max-height: 500px) and (orientation: landscape){.gd-r{--dots-b:56px}#clock{top:56px}#stats{top:124px}}\n@media (min-width:700px){#gd-btn{left:max(14px,calc(50% - 310px))}#gd-panel{left:max(14px,calc(50% - 310px))}}\n\n/* ══ v17 ══ 时间行（第 6、7 条）：字重换成真的（自带 IB GD Serif，原来装进 IB 后全是 400）——中等偏细（500 / 570，暗色 520 / 590；用户：不要过粗，粗了不优雅），字号略大；第三行只留中文。\n   明亮：一层很淡的白晕垫在字后面；暗色：字边换一道深色细描 + 深色柔晕，外面才是很淡的蓝光——压在月亮、亮窗框、吧台灯上也看得清（原来是一圈亮蓝光，跟亮处糊成一片） */\n#clk-d,#clk-t,#clk-b b{font-family:'IB GD Serif','Cormorant Garamond',Georgia,serif}\n#clk-d{font-weight:500;font-size:13.5px;letter-spacing:.025em}\n#clk-t{margin-top:2px}\n#clk-t .tm{font-weight:500;font-size:15px;letter-spacing:.03em}\n#clk-t b{font-size:12.5px}\n#clk-t i{font-weight:570;font-size:14px}/* v22：时间 19 → 15、英文 15.5 → 14，跟日期那行同一档（用户：像是故意放大了） */\n#clk-b{margin-top:4px}\n#clk-b span{font-weight:500;font-size:11.5px;letter-spacing:.22em;margin-right:-.22em}/* v22：字距 .3 → .22em */\n#clock::before{content:none}/* v21：底下那块外发光云撤掉（用户：不同天气下不好看） */\n#clock span,#clock b,#clock i{text-shadow:0 0 1px rgba(255,255,255,.7),0 0 6px rgba(255,255,255,.55)}/* v22：撤掉 v21 的贴形白边（用户：不好看），只留一层贴字的淡柔光，不成块 */\n.gd-r.night #clk-d{font-weight:520}\n.gd-r.night #clk-t .tm{font-weight:520}\n.gd-r.night #clk-t i{font-weight:590}\n.gd-r.night #clock::before{content:none}\n.gd-r.night #clock span,.gd-r.night #clock b,.gd-r.night #clock i{text-shadow:0 1px 2px rgba(12,3,22,.5),0 0 7px rgba(12,3,22,.32)}/* v22：撤掉夜色细描与蓝光，只留往下一点的淡影 + 很淡的夜色晕，不描边、不成块 */\n/* 景签在暗色里压到亮的东西上（吧台正面、亮窗框）也一样：先一道深色细描，再是原来的蓝光 */\n.gd-r.night .tg .en{text-shadow:0 0 1px rgba(12,3,22,.85),0 0 3px rgba(12,3,22,.5),0 0 8px var(--lglow),0 0 3px var(--lglow)}\n.gd-r.night .tg .zh{text-shadow:0 0 1px rgba(12,3,22,.85),0 0 3px rgba(12,3,22,.5),0 0 6px var(--lglow),0 0 2px var(--lglow)}\n/* ══ v17 ══ 加载层（第 10 条）：盖住画面、压在景签和时间下面；一道很淡的光在雾里来回走，地平线上一根细亮线慢慢呼吸。画面准备好就淡出 */\n#gd-load{position:absolute;inset:0;z-index:25;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,#e6ddf2 0%,#ebe2f5 34%,#eee8f5 var(--gd-yhp,38%),#e8dff3 calc(var(--gd-yhp,38%) + 12%),#e3daef 100%);transition:opacity .8s ease}\n.gd-r.night #gd-load{background:linear-gradient(180deg,#160a24 0%,#211033 34%,#3f245e var(--gd-yhp,38%),#381d56 calc(var(--gd-yhp,38%) + 12%),#190b28 100%)}\n#gd-load i{position:absolute;left:-45%;width:190%;top:calc(var(--gd-yhp,38%) - 16%);height:30%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,255,255,.92),rgba(255,255,255,.35) 42%,rgba(255,255,255,0) 72%);animation:gdl 3.8s ease-in-out infinite;will-change:transform,opacity}\n.gd-r.night #gd-load i{background:radial-gradient(50% 50% at 50% 50%,rgba(187,147,233,.3),rgba(187,147,233,.1) 42%,rgba(187,147,233,0) 72%)}\n#gd-load b{position:absolute;left:14%;right:14%;top:var(--gd-yhp,38%);height:1px;background:linear-gradient(90deg,rgba(169,137,207,0),rgba(169,137,207,.6) 50%,rgba(169,137,207,0));animation:gdl2 2.6s ease-in-out infinite;will-change:transform,opacity}\n.gd-r.night #gd-load b{background:linear-gradient(90deg,rgba(206,172,245,0),rgba(206,172,245,.6) 50%,rgba(206,172,245,0))}\n@keyframes gdl{0%,100%{transform:translate3d(-13%,0,0);opacity:.35}50%{transform:translate3d(13%,0,0);opacity:1}}\n@keyframes gdl2{0%,100%{transform:scaleX(.35);opacity:.25}50%{transform:scaleX(1);opacity:1}}\n#gd-load.off{opacity:0}\n#gd-load.now{transition:none} /* v22：重画时立刻盖上，不淡入 */\n#gd-load.gone{display:none}.rfl{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}.rfl i,.rfl b{position:absolute;display:block}.rfl i{transform-origin:50% 100%;animation:rfl 1.1s ease-in-out infinite;will-change:transform}.rfl i svg{display:block;width:100%;height:100%;overflow:visible}.rfl b{border-radius:50%;animation:rfg 1.7s ease-in-out infinite;will-change:opacity}@keyframes rfl{0%,100%{transform:translateX(0) scale(1,1) skewX(-2deg)}22%{transform:translateX(3%) scale(.9,1.14) skewX(3deg)}48%{transform:translateX(-2%) scale(1.06,.9) skewX(-1deg)}74%{transform:translateX(2%) scale(.96,1.08) skewX(2deg)}}@keyframes rfg{0%,100%{opacity:.72}30%{opacity:1}58%{opacity:.6}82%{opacity:.9}}.gd-r.day .rfl i{animation-name:rflL}.gd-r.day .rfl b{animation-name:rfgL}@keyframes rflL{0%,100%{transform:translateX(0) scale(1,1) skewX(-.6deg)}30%{transform:translateX(1.5%) scale(.97,1.04) skewX(.8deg)}62%{transform:translateX(-1%) scale(1.02,.97) skewX(-.4deg)}}@keyframes rfgL{0%,100%{opacity:.85}40%{opacity:1}72%{opacity:.78}}.gd-r.rm .rfl i,.gd-r.rm .rfl b{animation:none}.gd-r.rm .rfl b{opacity:.8}#c-tea.hold+#c-tfl{visibility:hidden}#apps,#clock,#dots{transition:opacity .6s ease}.gd-r.hud0 #apps,.gd-r.hud0 #clock,.gd-r.hud0 #dots{opacity:0;transition:opacity .22s ease}.gd-r.hud0 #apps *{pointer-events:none!important}.gd-r.xf #gd-load{display:none}\n.gd-r.rm #gd-load i,.gd-r.rm #gd-load b{animation:none}\n@media (prefers-reduced-motion: reduce){#gd-load i,#gd-load b{animation:none!important}}\n/* v22：闪电层平时不挂（整屏一层、带混合模式，透明也占显存），雷雨天才挂 */\n#flash{display:none}.gd-r.bolt #flash{display:block}\n\n.gd-r{position:absolute;inset:0;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}\n.gd-r.paused *,.gd-r.paused *::before,.gd-r.paused *::after{animation-play-state:paused!important}\n#topbar,#theme-drop,#tabs,#gd-btn,#gd-panel,#toast{display:none!important}\n/* v488 电竞房：阴影里也把圆钮与面板放出来（仅 r3gaming 时） */\n.gd-r.room:not(.r3gaming):not(.r3seat) #gd-btn,.gd-r.room:not(.r3gaming):not(.r3seat) #gd-panel{display:none!important}\n.gd-r.room.r3gaming #gd-btn,.gd-r.room.r3seat #gd-btn{display:flex!important}\n.gd-r.room.r3gaming #gd-panel,.gd-r.room.r3seat #gd-panel{display:block!important}\n#gd-panel.r3gaming{max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}\n#clock.ink #clk-d,#clock.ink #clk-t,#clock.ink #clk-t i,#clock.ink #clk-t b,#clock.ink #clk-t .tm,#clock.ink #clk-b,#clock.ink #clk-b span{color:var(--ck-c)!important;text-shadow:var(--ck-h)!important;transition:color .6s,text-shadow .6s}\n#clock.ink #clk-d{opacity:.92}#clock.ink #clk-b{opacity:.9}\n/* 手机端 v709 场景按钮第二版（用户 2026-11-14：「把所有换成菱形的图标改成之前的LOGO 但是外面包裹的白色圆底改成菱形底」「把「去回廊」和「回到房间」图标的门框内补充一些细节 让它们有所区分」）：\n   字、位置、大小、间距仍照旧。开关（.sw：回廊的窗纱 / 封窗，房间的窗纱 / 起雾器 / 换家具）回到原来那枚线稿（跟着开关换样子的那套照旧），\n   底下那块玻璃和外圈虚线从圆形换成菱形（同一份颜色、描边、投影，转 45°；高光、投影的方向换算回去，看上去和圆章同一处）；晶石撤掉。\n   去别处（.go）仍是细拱门，门框里加细节：回到房间＝对开门（门楣一道、上面一扇小扇窗、中缝、两粒门把手），去回廊＝往里退的拱廊（里面再一道小拱、两条地线收进去、小拱里一道水平线）。应用的圆章不动 */\n.gd-r .tg.sw .md{background:none;box-shadow:none}\n.tg.sw .md::before{content:'';position:absolute;inset:9%;border-radius:calc(1.6px * var(--k));transform:rotate(45deg);background:radial-gradient(circle at 24% 45%,rgba(255,255,255,.88),rgba(255,255,255,.4) 56%,rgba(255,255,255,.16));box-shadow:0 0 0 .8px rgba(255,255,255,.95),0 0 0 calc(2.5px * var(--k)) rgba(255,255,255,.2),2.1px 2.1px 9px rgba(117,78,165,.16);transition:box-shadow .22s ease;pointer-events:none}\n.tg.sw .md::after{inset:calc(9% - 3.4px * var(--k));border-radius:calc(2.4px * var(--k));transform:rotate(45deg)}\n.tg.sw .md svg{position:relative}\n.gd-r.night .tg.sw .md::before{background:radial-gradient(circle at 24% 45%,rgba(216,189,246,.36),rgba(108,71,151,.32) 56%,rgba(63,36,93,.46));box-shadow:0 0 0 .8px rgba(222,198,251,.66),0 0 0 calc(2.5px * var(--k)) rgba(192,150,239,.12),0 0 12px rgba(186,141,239,.26)}\n.gd-r .tg.sw.lift .md,.gd-r .tg.go.lift .md{box-shadow:none}\n.tg.sw.lift .md::before{box-shadow:0 0 0 .8px #fff,0 0 0 calc(3.5px * var(--k)) rgba(255,255,255,.3),7px 7px 24px rgba(91,49,142,.3)}\n.gd-r.night .tg.sw.lift .md::before{box-shadow:0 0 0 .8px rgba(229,208,255,.9),0 0 0 calc(3.5px * var(--k)) rgba(192,150,239,.2),0 0 22px rgba(192,150,239,.45)}\n.gd-r .tg.go .md{background:none;box-shadow:none}\n.tg.go .md::after,.tg.go .spk{display:none}\n.tg .md svg.ga{width:calc(10px * var(--k));height:calc(19px * var(--k));stroke:currentColor;fill:none;stroke-width:.8px;overflow:visible;filter:drop-shadow(0 0 1.5px var(--lglow))}\n.tg .md svg.ga path{vector-effect:non-scaling-stroke}\n.tg .md svg.ga .dt{opacity:.72}\n.tg .md svg.ga .kn{fill:currentColor;stroke:none}\n.gd-r.night .tg .md svg.ga{filter:drop-shadow(0 0 1px rgba(12,3,22,.85)) drop-shadow(0 0 3px var(--lglow))}\n";
@@ -45596,7 +45748,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
   function dark() { return document.body.classList.contains('theme-infernal'); }
   function cover() { var sp = document.getElementById('ib-splash'), pv = document.getElementById('lk-preveil'), lk = document.getElementById('lockscr'); if ((sp && !sp.classList.contains('leaving') && !sp.classList.contains('done')) || (pv && !pv.classList.contains('off')) || (lk && !lk.classList.contains('lk-out'))) return 2; return (sp || pv || lk) ? 1 : 0; }  
   function want() { var b = document.body; return gOn() && b.classList.contains('on-desk') && !b.classList.contains('ib-sub') && !document.hidden; } /* v409-p：盖着也开机（预建），见 sync */ 
-  function under() { var b = document.body; return b.classList.contains('ib-appov') || b.classList.contains('sheet-on'); } 
+  function under() { var b = document.body; return !!document.getElementById('violet-life')?.classList.contains('open') || b.classList.contains('ib-appov') || b.classList.contains('sheet-on'); }
   function lowEnd() { try { var c = navigator.hardwareConcurrency || 0, m = navigator.deviceMemory || 0; return (c > 0 && c <= 4) || (m > 0 && m <= 4); } catch (e) { return false; } } /* 手机端 v604：低端机判定（核数 ≤4 或内存 ≤4G，同 IB 自己那条 _lowEndM 的线） */
   function fxOf() { var b = document.body; return b.classList.contains('ib-reduce') ? 'low' : (b.classList.contains('ib-fx-mid') || lowEnd()) ? 'mid' : 'auto'; } /* 手机端 v604：低端机上回廊至少走中档，不等手动降（自动档里回廊自己只在内存 ≤3G 时才降） */
   function hideList() { var h = []; Object.keys(MAP).forEach(function (id) { if (!document.querySelector('#sec-profile-cal [data-dk="' + MAP[id] + '"]')) h.push(id); }); return h; }
@@ -45618,6 +45770,7 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
     return true;
   }
   
+  window._gdSyncLife = sync;
   window._gdLifeOptions = function () {
     const g = G(), s = GD.api && GD.api.get();
     return {scene:'room', mode:'far', theme:dark()?'N':'L', fx:fxOf(), r3:'gaming',
@@ -45728,6 +45881,6 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="./apps/violet-life.js"></script>
+<script src="./apps/violet-life.js?v=room-recovery1"></script>
 </body>
 </html>
