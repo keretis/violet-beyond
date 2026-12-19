@@ -4160,6 +4160,8 @@ window._ibSplashRun();
     <div class="dw-item" data-page="letters" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7l7.5 6 7.5-6"/></svg></span><span class="dw-en">Letters</span><span class="dw-cn">邮局</span></div>
     <div class="dw-item" data-page="memory" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><g transform="rotate(30 12 12)"><path d="M10 4h4"/><path d="M10.6 4v2.6L8.3 9.9a3.4 3.4 0 0 0-.55 1.86v6.49c0 1 .8 1.75 1.75 1.75h5c.95 0 1.75-.76 1.75-1.75v-6.49c0-.66-.19-1.31-.55-1.86L13.4 6.6V4"/><path d="M12 12.2l.62 1.38 1.5.16-1.12 1 .32 1.47L12 15.45l-1.32.76.32-1.47-1.12-1 1.5-.16z"/></g></svg></span><span class="dw-en">Memory</span><span class="dw-cn">记忆</span></div>
     <div class="dw-item" data-page="map" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a11.6 11.6 0 0 0 0 16a11.6 11.6 0 0 0 0-16"/><path d="M4 12h16"/></svg></span><span class="dw-en">Map</span><span class="dw-cn">世界地图</span></div><!-- v327-p：原 Beyond 社交圈的位置换成 Map；社交圈从 Desk 图标进 -->
+    <div class="dw-item" tabindex="0" role="button" data-life="pet" style="--dh:262"><span class="dw-med"><svg viewBox="0 0 24 24"><path d="M6 13c-5 6 0 9 4 7q2-1 4 0c4 2 9-1 4-7q-6-7-12 0Z"/><ellipse cx="4.3" cy="9" rx="1.6" ry="2.3"/><ellipse cx="9.2" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="14.8" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="19.7" cy="9" rx="1.6" ry="2.3"/></svg></span><span class="dw-en">Pets</span><span class="dw-cn">宠物小屋</span></div>
+    <div class="dw-item" tabindex="0" role="button" data-life="arena" style="--dh:262"><span class="dw-med"><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg></span><span class="dw-en">Arcade</span><span class="dw-cn">电竞房</span></div>
     <div class="dw-item" data-page="icode" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><path d="M12 3.5v8.5"/><path d="M8.5 8.5 12 12l3.5-3.5"/><path d="M4 13.5v3.9A2.6 2.6 0 0 0 6.6 20h10.8a2.6 2.6 0 0 0 2.6-2.6v-3.9"/></svg></span><span class="dw-en">ICode</span><span class="dw-cn">工作区</span></div><!-- v74-m r2：ICode 前移至 API 之前 -->
     <div class="dw-item" data-page="api" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><path d="M9 3.2v4.3M15 3.2v4.3"/><path d="M6.8 7.5h10.4v2.6a5.2 5.2 0 0 1-10.4 0z"/><path d="M12 15.4v2.4a2.7 2.7 0 0 1-2.7 2.7H7.4"/></svg></span><span class="dw-en">API</span><span class="dw-cn">模型配置</span></div>
     <div class="dw-item" data-page="diy" style="--dh:212"><span class="dw-med"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.4 5L4 16.6V20h3.4l5.1-5.1a4 4 0 0 0 5-5.4l-2.6 2.6-2.4-2.4z"/></svg></span><span class="dw-en">Plugins</span><span class="dw-cn">扩展服务</span></div>
@@ -5350,6 +5352,8 @@ self.addEventListener(&#x27;fetch&#x27;,function(e){
         <button class="sb-app" id="sb-favapp" data-dk="app:fav" aria-label="收藏夹"><span class="sb-ic"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.47 5.36 5.86.62-4.36 3.98 1.2 5.77L12 16.3l-5.17 2.93 1.2-5.77-4.36-3.98 5.86-.62z"/></svg></span><span class="sb-t">收藏夹</span></button><!-- v194-p --><button class="sb-app" data-page="gallery" data-dk="app:gallery"><span class="sb-ic"><svg viewBox="0 0 24 24"><path d="M8.3 5.4l8.9-1.3a2 2 0 0 1 2.27 1.69l1.24 8.55"/><rect x="3.3" y="7.4" width="14.4" height="12.8" rx="2.4"/><path d="M3.3 16h14.4"/><circle cx="12.6" cy="11.6" r="1.5"/></svg></span><span class="sb-t">相册</span></button><!-- v397-p：Gallery 相册 -->
         <button class="sb-app" id="sb-calapp" data-dk="app:calendar"><span class="sb-ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.2v3.4M16 3.2v3.4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg></span><span class="sb-t">日程表</span></button><!-- v91-m 任务2：日历 App 入口；v157-p：图标改名「日程表」 -->
         <button class="sb-app" id="sb-setapp" data-dk="app:set"><span class="sb-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6.1 6.1l1.55 1.55M16.35 16.35l1.55 1.55M17.9 6.1l-1.55 1.55M7.65 16.35L6.1 17.9"/></svg></span><span class="sb-t">设置</span></button>
+        <button type="button" class="sb-app" data-dk="app:pet" data-life="pet"><span class="sb-ic"><svg viewBox="0 0 24 24"><path d="M6 13c-5 6 0 9 4 7q2-1 4 0c4 2 9-1 4-7q-6-7-12 0Z"/><ellipse cx="4.3" cy="9" rx="1.6" ry="2.3"/><ellipse cx="9.2" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="14.8" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="19.7" cy="9" rx="1.6" ry="2.3"/></svg></span><span class="sb-t">宠物小屋</span></button>
+        <button type="button" class="sb-app" data-dk="app:arena" data-life="arena"><span class="sb-ic"><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.4m2-2h.4"/></svg></span><span class="sb-t">电竞房</span></button>
         <button class="sb-app" id="sb-appstore" data-dk="app:store" type="button"><span class="sb-ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 14v6M14 17h6"/></svg></span><span class="sb-t">应用</span></button>
       <div class="dk-full" id="cal-host" data-dk="cal"></div><!-- v78-m r3：月历改播放器式全宽长条 -->
       <div class="wgt player-w dk-full" data-dk="music">
@@ -6997,7 +7001,8 @@ self.addEventListener(&#x27;fetch&#x27;,function(e){
     <div class="sheet-btns"><button class="btn" data-close="1">关闭</button></div>
   </div>
   <div id="toast"></div>
-<script></script><script>
+<div id="violet-life"></div>
+<script>
 'use strict';
 const SEC_RENDER={};
 var _gwFeedQ=[];
@@ -8599,7 +8604,7 @@ function openSheet(id){$(id).classList.add('open');$('sheet-scrim').classList.ad
 function closeSheets(){try{const _a9=document.activeElement;if(_a9&&_a9!==document.body&&_a9.closest&&_a9.closest('.sheet')&&_a9.blur)_a9.blur()}catch(e){}try{document.body.classList.remove('sheet-typing')}catch(e){}document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'));$('sheet-scrim').classList.remove('show')}
 (function(){try{const sc=document.getElementById('sheet-scrim');if(!sc)return;const f=()=>document.body.classList.toggle('sheet-on',sc.classList.contains('show'));new MutationObserver(f).observe(sc,{attributes:true,attributeFilter:['class']});f()}catch(e){}})();
 (function(){
-  try{const sc=document.getElementById('sheet-scrim');if(!sc)return;const AP=['music-app','cal-app'];let t=0;
+  try{const sc=document.getElementById('sheet-scrim');if(!sc)return;const AP=['music-app','cal-app','violet-life'];let t=0;
     const on=id=>{const e=document.getElementById(id);return !!(e&&e.classList.contains('open'))};
     const f=()=>{const b=document.body,sh=sc.classList.contains('show');
       if(!sh&&window._maLag){window._maLag=0;try{if(window._maTimeM)window._maTimeM()}catch(e){}}
@@ -9096,7 +9101,7 @@ function navTo(p){
   showSec();
   window.scrollTo(0,0);
 }
-document.querySelectorAll('.dw-item').forEach(el=>el.addEventListener('click',()=>navTo(el.dataset.page)));
+document.querySelectorAll('.dw-item[data-page]').forEach(el=>el.addEventListener('click',()=>navTo(el.dataset.page)));
 
 /* ═══════════ Profile 名片 ═══════════ */
 const DEFAULT_ABOUT={id:'main',name:'Sui',bio:'',avatar:'',bgImage:'',customText:'',galleryImages:['','',''],nameColor:'theme',bioPrivate:false,coverAR:'16/6',coverPos:'42%',infAvatar:'',infBgImage:'',infGalleryImages:['','','']};
@@ -20655,7 +20660,7 @@ async function _bxVisSheet(mode,curList,cb){
 }
 (function(){var ok=$('bxvis-ok');if(ok)ok.addEventListener('click',function(){var f=_bxVisCb;_bxVisCb=null;closeSheets();if(f)f()})})();
 
-var DK_NAMES={hero:'时钟英雄区',meet:'相遇卡','app:fav':'收藏夹','app:chat':'对话','app:letters':'信箱','app:memory':'记忆库','app:blog':'日志','app:icode':'工作区','app:data':'数据','app:visual':'视觉','app:guide':'说明书','app:beyond':'社交圈'/* v142-p：#5 */,tk:'Token 仪表盘'/* v142-p：#3 */,cal:'月历',notes:'便笺',sched:'日程',score:'琴谱',music:'音乐挂件',clock:'时钟','app:player':'音乐','app:calendar':'日程表','app:set':'设置','app:diy':'扩展服务','app:friends':'好友','app:space':'名片','app:store':'应用'};/* v136-p：③三枚新图标 *//* v127-p：+第 12 枚「设置」图标 *//* v91-m：音乐挂件与音乐 App 图标区分命名 *//* v90-m：+时钟挂件 */
+var DK_NAMES={'app:pet':'宠物小屋','app:arena':'电竞房',hero:'时钟英雄区',meet:'相遇卡','app:fav':'收藏夹','app:chat':'对话','app:letters':'信箱','app:memory':'记忆库','app:blog':'日志','app:icode':'工作区','app:data':'数据','app:visual':'视觉','app:guide':'说明书','app:beyond':'社交圈'/* v142-p：#5 */,tk:'Token 仪表盘'/* v142-p：#3 */,cal:'月历',notes:'便笺',sched:'日程',score:'琴谱',music:'音乐挂件',clock:'时钟','app:player':'音乐','app:calendar':'日程表','app:set':'设置','app:diy':'扩展服务','app:friends':'好友','app:space':'名片','app:store':'应用'};/* v136-p：③三枚新图标 *//* v127-p：+第 12 枚「设置」图标 *//* v91-m：音乐挂件与音乐 App 图标区分命名 *//* v90-m：+时钟挂件 */
 function _dkEls(){return Array.prototype.slice.call(document.querySelectorAll('#sec-profile-cal .sb-desk>[data-dk]'))}/* v127-p：分页桌面下条目散在多张 .sb-desk 网格里，按分区圈选 */
 async function deskApplyLayout(){
   await loadMP();var d=_mp.desk||{};
@@ -20663,7 +20668,7 @@ async function deskApplyLayout(){
   var hidden=Array.isArray(d.hidden)?d.hidden:[];
   var els=_dkEls();var domKeys=els.map(function(e){return e.dataset.dk});
   order=order.filter(function(k){return domKeys.indexOf(k)!==-1});
-  if(!order.length){['hero','app:chat','app:memory','app:beyond','app:letters','app:blog','app:calendar','app:player','app:guide','cal','music','meet','app:space','app:friends','app:call','app:set','app:store','app:x:coread','app:x:cinema','app:fav','app:icode','app:diy','app:data','app:visual','notes','sched','score'].forEach(function(k){if(domKeys.indexOf(k)!==-1)order.push(k)})}/* v189-p：没有保存过布局时，首页先放导航抽屉里没有的功能图标 */
+  if(!order.length){['hero','app:chat','app:memory','app:beyond','app:letters','app:blog','app:calendar','app:player','app:guide','app:pet','app:arena','cal','music','meet','app:space','app:friends','app:call','app:set','app:store','app:x:coread','app:x:cinema','app:fav','app:icode','app:diy','app:data','app:visual','notes','sched','score'].forEach(function(k){if(domKeys.indexOf(k)!==-1)order.push(k)})}/* v189-p：没有保存过布局时，首页先放导航抽屉里没有的功能图标 */
   domKeys.forEach(function(k){if(order.indexOf(k)===-1)order.push(k)});
   els.forEach(function(el){var k=el.dataset.dk;el.style.order=order.indexOf(k);el.classList.toggle('dk-hidden',hidden.indexOf(k)!==-1)});
   try{if(typeof _dkOsFlow==='function')_dkOsFlow()}catch(e9){}/* v127-p：排序/显隐落定后铺页 */
@@ -45678,5 +45683,6 @@ window.IBGardenHTML = '<div id="stage">\n  <div id="world">\n    <div id="floor3
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<script src="./apps/violet-life.js"></script>
 </body>
 </html>
