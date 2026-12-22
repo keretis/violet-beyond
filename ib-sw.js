@@ -3,7 +3,7 @@
 const BASE = new URL(self.registration.scope);
 const HOME = new URL('index.html', BASE).href;
 const PREFIX = 'violet-pwa-' + BASE.pathname + ':';
-const CACHE = PREFIX + 'rooms-1';
+const CACHE = PREFIX + 'arcade-2';
 const assets = ['manifest.webmanifest','icon-192.png','icon-512.png',
   'apps/catalog.js','apps/catalog.json','apps/ib-app-cinema.js','apps/violet-life.js'];
 const urls = new Set(assets.map(file => new URL(file, BASE).href));
@@ -12,7 +12,7 @@ async function fetchHome() {
   const response = await fetch(HOME, {cache:'no-cache'});
   if (!response.ok) throw Error('Home not available');
   const html = await response.clone().text();
-  if (!html.includes('<script id="violet-life-bundle">') || !html.trimEnd().endsWith('</html>'))
+  if (!html.includes('<script id="violet-life-bundle">') || !html.includes('id="gaming-desk"') || !html.trimEnd().endsWith('</html>'))
     throw Error('Incomplete app download');
   return response;
 }
